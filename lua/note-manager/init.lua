@@ -52,9 +52,11 @@ function M.register_commands()
   end
   vim.g.note_manager_commands_registered = true
 
-  vim.api.nvim_create_user_command("NoteFind", function()
-    require("note-manager").find_files()
-  end, { desc = "Fuzzy find markdown files in the project" })
+  vim.api.nvim_create_user_command("NoteFind", function(cmd)
+    require("note-manager").find_files({
+      root = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", complete = "dir", desc = "Fuzzy find markdown files (optionally in a directory)" })
 
   vim.api.nvim_create_user_command("NoteMetadata", function()
     require("note-manager").debug_metadata()
@@ -91,13 +93,19 @@ function M.register_commands()
   end, { nargs = "?", desc = "Create a new note in the current folder" })
 end
 
----Fuzzy-find markdown files in the current project.
----@param opts table|nil { title, open_in, telescope }
+---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
+---instead of the current project.
+---@param opts table|nil { root, title, open_in, telescope }
 function M.find_files(opts)
   ensure_setup()
   opts = opts or {}
 
-  local root, items = require("note-manager.sources.files").get()
+  local source_opts
+  if opts.root and opts.root ~= "" then
+    source_opts = { root = vim.fn.expand(opts.root) }
+  end
+
+  local root, items = require("note-manager.sources.files").get(source_opts)
   return require("note-manager.telescope").find_files(root, items, opts)
 end
 

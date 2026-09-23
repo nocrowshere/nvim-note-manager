@@ -66,8 +66,10 @@ in a module-only install.
 
 ## Usage
 
-Run `:NoteFind`. Run `:NoteOpenLink` to follow the `[[wikilink]]` under the
-cursor, or `:NoteLinks` to pick a link from the current file with telescope
+Run `:NoteFind` (optionally `:NoteFind ~/vault` to search a specific directory
+instead of the current project). Run `:NoteOpenLink` to follow the `[[wikilink]]`
+under the cursor, or `:NoteLinks` to pick a link from the current file with
+telescope
 (previewing the linked note at its heading). Run `:NoteBacklinks` to list (and
 jump to) notes that link to or mention the current note. Run `:NoteRename` to
 rename the current note (it prompts for the new name) and update every
@@ -296,7 +298,8 @@ require("note-manager").setup({
 
 - `require("note-manager").setup(opts)` — configure the plugin.
 - `require("note-manager").find_files(opts)` — open the finder.
-  `opts` may contain `title`, `open_in`, and `telescope`.
+  `opts` may contain `root` (search a directory instead of the project),
+  `title`, `open_in`, and `telescope`.
 - `require("note-manager").open_link(opts)` — follow a `[[wikilink]]`.
   `opts` may contain `target` (resolve a name/alias directly) and `root`.
 - `require("note-manager").new_note(opts)` — create a note from the

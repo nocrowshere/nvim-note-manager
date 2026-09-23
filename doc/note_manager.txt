@@ -52,7 +52,8 @@ available; alternatively put the whole repository on 'runtimepath'.
 
 :NoteFind                                                       *:NoteFind*
 
-    Open the telescope fuzzy Markdown file finder for the current project.
+    Open the telescope fuzzy Markdown file finder. With an argument, search
+    that directory instead of the current project, e.g. `:NoteFind ~/vault`.
 
 :NoteMetadata                                               *:NoteMetadata*
 

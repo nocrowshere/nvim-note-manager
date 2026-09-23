@@ -279,6 +279,41 @@ T.test("link aliases are searchable in the finder", function()
   T.truthy(entry.ordinal:find("Back Alias", 1, true), "link alias searchable")
 end)
 
+T.test("find_files honours a root option", function()
+  local captured = {}
+  stub_telescope(captured)
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ "# A" }, dir .. "/A.md")
+
+  require("note-manager").find_files({ root = dir })
+
+  local rels = {}
+  for _, r in ipairs(captured.table.results) do
+    rels[#rels + 1] = r.rel
+  end
+  T.eq(rels, { "A.md" })
+  vim.fn.delete(dir, "rf")
+end)
+
+T.test(":NoteFind <dir> searches that directory", function()
+  local captured = {}
+  stub_telescope(captured)
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ "# A" }, dir .. "/A.md")
+
+  require("note-manager")
+  vim.cmd("NoteFind " .. vim.fn.fnameescape(dir))
+
+  local rels = {}
+  for _, r in ipairs(captured.table.results) do
+    rels[#rels + 1] = r.rel
+  end
+  T.eq(rels, { "A.md" })
+  vim.fn.delete(dir, "rf")
+end)
+
 T.test("backlinks builds a picker from the vault", function()
   local captured = {}
   stub_telescope(captured)
