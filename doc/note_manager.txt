@@ -140,6 +140,7 @@ Use telescope's own keys for multi-select, etc.
       alias_keys = { "aliases", "alias" },
       search_tags = true,                    -- allow #tag restrictions
       tag_keys = { "tags", "tag" },
+      tag_completion = true,                 -- complete frontmatter tags
       frontmatter_max_lines = 60,
       show_aliases = true,
       search_link_aliases = true,
@@ -289,5 +290,10 @@ For nvim-cmp, register the source: >
       require("note-manager.cmp").new())
 <
 The trailing `]]` is left to you. Disable with 'link_completion'.
+
+Frontmatter tags are completed too. While editing a `tags:` block list
+(`- tag`), a flow list (`[tag, ...]`) or a scalar value, candidates are the
+tags already used across the vault; the surrounding `-`, `[` and `,` are left
+in place. Disable with 'tag_completion'.
 
 vim:tw=78:ts=8:ft=help:norl:

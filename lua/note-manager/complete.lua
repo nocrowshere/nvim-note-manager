@@ -32,9 +32,9 @@ end
 
 M.root_for = root_for
 
----Detect the completion context at (row, col) — row 1-based, col 0-based.
+---Detect a `[[...]]` completion context at (row, col).
 ---@return table|nil { kind = "name"|"heading", start = integer, base = string, target = string }
-function M.context(bufnr, row, col)
+local function link_context(bufnr, row, col)
   bufnr = bufnr or vim.api.nvim_get_current_buf()
   local line = vim.api.nvim_buf_get_lines(bufnr, row - 1, row, false)[1] or ""
 
@@ -73,6 +73,112 @@ function M.context(bufnr, row, col)
     base = inside,
     target = "",
   }
+end
+
+M.link_context = link_context
+
+---1-based `[first, last]` lines of the YAML frontmatter body, or nil.
+local function frontmatter_range(lines)
+  if #lines == 0 then
+    return nil
+  end
+  local first = lines[1]:gsub("^\r", "")
+  if first:sub(1, 3) == "\239\187\191" then
+    first = first:sub(4)
+  end
+  if vim.trim(first) ~= "---" then
+    return nil
+  end
+  for i = 2, #lines do
+    local line = lines[i]:gsub("\r$", "")
+    if line == "---" or line == "..." then
+      return 2, i - 1
+    end
+  end
+  return nil
+end
+
+local function tag_key_set()
+  local config = require("note-manager.config").get()
+  local set = {}
+  for _, key in ipairs(config.tag_keys or { "tags", "tag" }) do
+    set[key:lower()] = true
+  end
+  return set
+end
+
+---Nearest top-level frontmatter key above `from` (down to `stop`).
+local function enclosing_key(lines, from, stop)
+  for i = from, stop, -1 do
+    local key = lines[i]:match("^%s*([%w_%-%.]+)%s*:")
+    if key then
+      return key:lower()
+    end
+  end
+  return nil
+end
+
+---Detect a tag completion context in the YAML frontmatter. Handles block list
+---items (`- tag`), flow lists (`[a, b]`) and scalars (`tags: tag`).
+---@return table|nil { kind = "tag", start = integer, base = string }
+function M.tag_context(bufnr, row, col)
+  bufnr = bufnr or vim.api.nvim_get_current_buf()
+  local lines = vim.api.nvim_buf_get_lines(bufnr, 0, 120, false)
+  if row < 1 or row > #lines then
+    return nil
+  end
+  local fm_first, fm_last = frontmatter_range(lines)
+  if not fm_first or row < fm_first or row > fm_last then
+    return nil
+  end
+
+  local keys = tag_key_set()
+  local line = lines[row]
+
+  -- Block list item: `  - tag`
+  if line:match("^%s*%-") then
+    local key = enclosing_key(lines, row - 1, fm_first)
+    if key and keys[key] then
+      local _, ve = line:find("^%s*%-%s*")
+      if col >= ve then
+        return { kind = "tag", start = ve, base = line:sub(ve + 1, col) }
+      end
+    end
+    return nil
+  end
+
+  -- Key line: `tags: tag` or `tags: [a, b]`
+  local key, rest = line:match("^%s*([%w_%-%.]+)%s*:%s*(.*)$")
+  if key and keys[key:lower()] then
+    local _, ve = line:find("^%s*[%w_%-%.]+%s*:%s*")
+    if not ve or col < ve then
+      return nil
+    end
+    local token_start = ve -- 0-based start of the value
+    if rest:sub(1, 1) == "[" then
+      -- Flow list: start after the last '[' or ',' before the cursor.
+      local before = line:sub(1, col)
+      for i = #before, 1, -1 do
+        local c = before:sub(i, i)
+        if c == "[" or c == "," then
+          token_start = i
+          break
+        end
+      end
+    end
+    while token_start < col and line:sub(token_start + 1, token_start + 1):match("%s") do
+      token_start = token_start + 1
+    end
+    return { kind = "tag", start = token_start, base = line:sub(token_start + 1, col) }
+  end
+
+  return nil
+end
+
+---Detect the completion context at (row, col) — row 1-based, col 0-based.
+---@return table|nil { kind = "name"|"heading"|"tag", start = integer, base = string, target = string }
+function M.context(bufnr, row, col)
+  return link_context(bufnr, row, col) or M.tag_context(bufnr, row, col)
 end
 
 local function stem(path)
@@ -116,7 +222,28 @@ local function build_cache(root)
     return a.word:lower() < b.word:lower()
   end)
 
-  local cache = { time = vim.uv.now(), names = names, index = index.build(files), files = files }
+  local tag_seen, tag_names = {}, {}
+  for _, item in ipairs(files) do
+    for _, tag in ipairs(item.data.tags or {}) do
+      if tag ~= "" and not tag_seen[tag] then
+        tag_seen[tag] = true
+        tag_names[#tag_names + 1] = tag
+      end
+    end
+  end
+  table.sort(tag_names)
+  local tags = {}
+  for _, tag in ipairs(tag_names) do
+    tags[#tags + 1] = { word = tag, menu = "tag" }
+  end
+
+  local cache = {
+    time = vim.uv.now(),
+    names = names,
+    tags = tags,
+    index = index.build(files),
+    files = files,
+  }
   vault_cache[root] = cache
   return cache
 end
@@ -145,6 +272,13 @@ end
 function M.entries(root, ctx, bufnr)
   bufnr = bufnr or vim.api.nvim_get_current_buf()
   local cache = cache_for(root)
+
+  if ctx.kind == "tag" then
+    if not require("note-manager.config").get().tag_completion then
+      return {}
+    end
+    return cache.tags or {}
+  end
 
   if ctx.kind == "heading" then
     local lines

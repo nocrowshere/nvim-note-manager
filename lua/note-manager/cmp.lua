@@ -20,6 +20,17 @@ function M.new()
   end
 
   function source:get_keyword_pattern()
+    -- In the frontmatter, complete a single tag (no spaces) after `-`, `[` or
+    -- `:`; elsewhere keep the space-tolerant link name/heading pattern.
+    local ok, ctx = pcall(function()
+      local complete = require("note-manager.complete")
+      local bufnr = vim.api.nvim_get_current_buf()
+      local pos = vim.api.nvim_win_get_cursor(0)
+      return complete.context(bufnr, pos[1], pos[2])
+    end)
+    if ok and ctx and ctx.kind == "tag" then
+      return [[\%([[:alnum:]_\-\/]\+\)]]
+    end
     return [[\%([[:alnum:]_\-\/]\+\|[[:alnum:]_\-\/ ]\+\)]]
   end
 

@@ -37,6 +37,63 @@ T.test("detects name and heading completion contexts", function()
   vim.api.nvim_buf_delete(buf, { force = true })
 end)
 
+T.test("detects tag contexts in the frontmatter", function()
+  local buf = vim.api.nvim_create_buf(false, true)
+  local function set(lines)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  end
+
+  set({ "---", "tags:", "  - mus", "---" })
+  local c = complete.tag_context(buf, 3, 7)
+  T.eq(c.kind, "tag")
+  T.eq(c.start, 4)
+  T.eq(c.base, "mus")
+  T.eq(complete.context(buf, 3, 7).kind, "tag", "context falls back to tags")
+
+  set({ "---", "tags: mus", "---" })
+  c = complete.tag_context(buf, 2, 9)
+  T.eq(c.kind, "tag")
+  T.eq(c.start, 6)
+  T.eq(c.base, "mus")
+
+  set({ "---", "tags: [mus, ot", "---" })
+  c = complete.tag_context(buf, 2, 14)
+  T.eq(c.kind, "tag")
+  T.eq(c.base, "ot")
+
+  -- key that is not a tag key, and text outside the frontmatter
+  set({ "---", "title: mus", "---" })
+  T.falsy(complete.tag_context(buf, 2, 10))
+  set({ "# mus" })
+  T.falsy(complete.tag_context(buf, 1, 5))
+
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+T.test("completes tags collected from the vault", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile(
+    { "---", "tags:", "  - music", "  - music/analysis", "---", "# A" },
+    dir .. "/A.md"
+  )
+  vim.fn.writefile({ "---", "tags: [music, physics]", "---", "# B" }, dir .. "/B.md")
+  complete.invalidate()
+
+  local words, menus = {}, {}
+  for _, item in ipairs(complete.entries(dir, { kind = "tag", base = "" })) do
+    words[#words + 1] = item.word
+    menus[#menus + 1] = item.menu
+  end
+  T.truthy(vim.tbl_contains(words, "music"))
+  T.truthy(vim.tbl_contains(words, "music/analysis"))
+  T.truthy(vim.tbl_contains(words, "physics"))
+  T.eq(#words, 3, "tags are de-duplicated")
+  T.eq(menus[1], "tag")
+
+  cleanup(dir)
+end)
+
 T.test("builds name, alias and path entries", function()
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")

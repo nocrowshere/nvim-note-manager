@@ -42,6 +42,8 @@ M.defaults = {
   link_highlight = "NoteManagerLink",
   -- Complete note names/aliases/headings inside [[...]] (built-in + nvim-cmp).
   link_completion = true,
+  -- Complete frontmatter tags from the vault (built-in + nvim-cmp).
+  tag_completion = true,
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {},
 }

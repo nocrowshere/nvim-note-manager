@@ -19,6 +19,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Rename a note and relink every `[[wikilink]]` to it with `:NoteRename`.
 - Create new notes from a template with `:NoteNew`.
 - Complete `[[links]]` (names, aliases, headings) as you type.
+- Complete frontmatter `tags:` from the tags already used in the vault.
 - Turn a visual selection into a `[[wikilink]]` with `:NoteLink`.
 - Extract a heading section or selection into its own note with `:NoteExtract`.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
@@ -244,6 +245,11 @@ is used instead (so completion works either way).
 `]]` is left to you (nvim-autopairs already closes `[[`). Disable with
 `link_completion = false`.
 
+Frontmatter **tags** are completed as well: while editing a `tags:` block list
+(`- tag`), a flow list (`[tag, …]`) or a scalar value, candidates are every tag
+already used across the vault. The surrounding `-`/`[`/`,` is left in place.
+Disable with `tag_completion = false`.
+
 ### Linking a selection
 
 `:NoteLink` wraps the visual selection as `[[selection]]` (whitespace trimmed /
@@ -320,6 +326,7 @@ require("note-manager").setup({
   alias_keys = { "aliases", "alias" },     -- frontmatter keys treated as aliases
   search_tags = true,                      -- allow `#tag` restrictions
   tag_keys = { "tags", "tag" },            -- frontmatter keys treated as tags
+  tag_completion = true,                   -- complete frontmatter tags from the vault
   frontmatter_max_lines = 60,              -- lines read when scanning frontmatter
   show_aliases = true,                     -- show aliases next to the path
   search_link_aliases = true,              -- also match [[Target|Display]] display text
