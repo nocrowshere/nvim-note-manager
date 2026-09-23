@@ -86,9 +86,9 @@ function M.find_files(root, items, opts)
   -- text scoring + match highlighting.
   local base_sorter = conf.file_sorter(telescope_opts)
 
-  -- Our tag filter is not monotonic as the prompt grows: typing "#mus" (no
-  -- match) then "#music" (match) would otherwise leave the note cached as
-  -- filtered by telescope's `discard` optimization. Disable it.
+  -- Disable telescope's `discard` cache: our filtering is derived from the
+  -- prompt on every keystroke, and re-scoring is cheap; this avoids any
+  -- staleness when tag filters change across prompts.
   base_sorter.discard = false
 
   local cached_prompt, cached_text, cached_filters

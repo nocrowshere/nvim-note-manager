@@ -121,10 +121,10 @@ Restrict the search to notes carrying a frontmatter `tags` entry by typing
 ```
 
 `#tag` terms are treated as filters, not text, so they aren't fuzzy-matched
-against paths. Matching is exact at tag boundaries and case-insensitive:
-`#music` matches `music` and `music/analysis`, but **not** `musical`. Multiple
-`#tags` are ANDed. Only the frontmatter `tags` key is read (no inline body
-tags).
+against paths. Matching is case-insensitive and **prefix-based**, so `#mus`
+matches `music` and `music/analysis` (and `#music` would also match a tag like
+`musical`). Multiple `#tags` are ANDed. Only the frontmatter `tags` key is read
+(no inline body tags).
 
 ## Configuration
 

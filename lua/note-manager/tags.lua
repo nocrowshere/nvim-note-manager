@@ -1,8 +1,8 @@
 -- Tag parsing and matching for `#tag` search restrictions.
 --
 -- A query can mix plain text with tag filters:
---   "#music/analysis foo"  ->  notes tagged music/analysis (or a subtag)
---                               whose path/alias matches "foo"
+--   "#mus foo"  ->  notes tagged music* (e.g. music, music/analysis)
+--                   whose path/alias matches "foo"
 local M = {}
 
 ---Normalize a tag: lowercase, strip a leading '#', trim slashes/space.
@@ -36,9 +36,10 @@ function M.parse_query(prompt)
   return table.concat(words, " "), filters
 end
 
----Does `tag` satisfy `filter`? Exact match or subtag (filter/...).
+---Does `tag` satisfy `filter`? A prefix match, so `#mus` matches `music`
+---and `music/analysis`.
 local function tag_matches(tag, filter)
-  return tag == filter or tag:sub(1, #filter + 1) == filter .. "/"
+  return tag:sub(1, #filter) == filter
 end
 
 ---Do the note's tags satisfy every filter? (filters are ANDed)

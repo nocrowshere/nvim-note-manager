@@ -193,10 +193,11 @@ T.test("sorter filters by #tag via filter_function and disables discard", functi
   T.eq(text2, "foo", "text kept after tags are stripped")
 
   T.eq((filter("#music/analysis", entry)), 0, "exact tag matches")
+  T.eq((filter("#mus", entry)), 0, "partial tag prefix matches")
   T.eq((filter("#music #todo", entry)), 0, "AND of tags matches")
   T.eq((filter("#other", entry)), -1, "unknown tag filters out")
   T.eq((filter("#music #other", entry)), -1, "missing tag filters out")
 
-  local other = { ordinal = "b.md", tags = { "musical" } }
-  T.eq((filter("#music", other)), -1, "musical != music")
+  local other = { ordinal = "b.md", tags = { "work" } }
+  T.eq((filter("#music", other)), -1, "unrelated tag filters out")
 end)

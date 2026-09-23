@@ -114,9 +114,9 @@ Restrict the search to notes carrying a frontmatter `tags` entry by typing
     #music analysis      a tag filter combined with a text search
 <
 `#tag` terms are filters, not text, so they are not fuzzy-matched against
-paths. Matching is exact at tag boundaries and case-insensitive: `#music`
-matches `music` and `music/analysis`, but not `musical`. Multiple `#tags` are
-ANDed. Only the frontmatter `tags` key is read (no inline body tags). Set
-'search_tags' to false to disable.
+paths. Matching is case-insensitive and prefix-based, so `#mus` matches
+`music` and `music/analysis` (and `#music` also matches a tag like `musical`).
+Multiple `#tags` are ANDed. Only the frontmatter `tags` key is read (no inline
+body tags). Set 'search_tags' to false to disable.
 
 vim:tw=78:ts=8:ft=help:norl:
