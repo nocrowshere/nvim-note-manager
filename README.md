@@ -1,0 +1,130 @@
+# note_manager
+
+An Obsidian replacement for Neovim, built one feature at a time.
+
+**v0.1** provides a git-aware, fuzzy Markdown file finder powered by
+[telescope.nvim](https://github.com/nvim-telescope/telescope.nvim).
+
+## Features
+
+- Fuzzy-find every Markdown file in the current **git project**, through
+  telescope's familiar UI (insert-mode prompt, preview, sorting, mappings).
+- Includes **uncommitted work**: tracked-and-modified files and brand-new
+  untracked files, while still honouring `.gitignore`.
+- Open results in the current window, a split, a vsplit, or a tab.
+
+## Requirements
+
+- Neovim **0.10+** (developed and tested against **0.12.4**).
+- [telescope.nvim](https://github.com/nvim-telescope/telescope.nvim) and its
+  dependency [plenary.nvim](https://github.com/nvim-lua/plenary.nvim).
+- `git` on `$PATH` (file discovery). Outside a git repository the plugin falls
+  back to a recursive `*.md` scan.
+
+## Installation
+
+The plugin is a standard Neovim runtime directory. Symlink just the Lua module
+into your config, e.g.:
+
+```sh
+ln -s /path/to/nvim-note-manager/lua/note-manager \
+      ~/.config/nvim/lua/note-manager
+```
+
+Touching `~/.config/nvim` is up to you — the plugin itself never writes there.
+Make sure telescope.nvim is installed and set up as usual.
+
+Alternatively, put the whole repository root on `runtimepath`; then
+`plugin/note-manager.lua` loads at startup and `:NoteFind` exists without
+requiring the module first.
+
+## Setup
+
+Call it from your config entry point, `lua/<your>/init.lua`:
+
+```lua
+-- Requiring registers :NoteFind.
+require("note-manager").setup({
+  -- optional overrides, see Configuration
+})
+
+vim.keymap.set("n", "<leader>nf", "<cmd>NoteFind<cr>", { desc = "Find notes" })
+```
+
+`setup()` is optional (it only applies your configuration). The bare
+`require("note-manager")` is what registers the `:NoteFind` command
+in a module-only install.
+
+## Usage
+
+Run `:NoteFind`.
+
+### Keymaps
+
+The picker **is** telescope, so all of telescope's normal prompt keymaps apply.
+A few select actions are wired to the plugin's `open_in` behaviour:
+
+| Key | Action |
+| --- | --- |
+| `<CR>` | Open the selected file (mode from `open_in`) |
+| `<C-x>` | Open in a horizontal split |
+| `<C-v>` | Open in a vertical split |
+| `<C-t>` | Open in a new tab |
+| `<Esc>` | Close the picker |
+
+Use telescope's own keys for preview scrolling, multi-select, and so on.
+
+## How file discovery works
+
+`git ls-files -z --cached --others --exclude-standard` is used, which returns:
+
+- `--cached` — files tracked by git (including files with uncommitted
+  modifications),
+- `--others --exclude-standard` — new untracked files that are not ignored.
+
+The result is filtered by extension and by the `exclude` patterns, then handed
+to telescope. If the directory is not a git repository, a recursive `*.md`
+scan is used instead.
+
+## Configuration
+
+```lua
+require("note-manager").setup({
+  root = nil,                              -- nil = auto-detect git root
+  extensions = { "md", "markdown" },
+  exclude = { "%.git/", "%.obsidian/" },   -- Lua patterns vs relative path
+  include_ignored = false,                 -- also list .gitignore'd files
+  open_in = "edit",                        -- "edit" | "split" | "vsplit" | "tab"
+
+  -- Extra options merged into telescope's pickers.new({ ... }).
+  telescope = {
+    -- layout_strategy = "horizontal",
+    -- sorting_strategy = "ascending",
+  },
+})
+```
+
+### API
+
+- `require("note-manager").setup(opts)` — configure the plugin.
+- `require("note-manager").find_files(opts)` — open the finder.
+  `opts` may contain `title`, `open_in`, and `telescope`.
+
+## Tests
+
+Headless, dependency-free:
+
+```sh
+tests/run.sh
+```
+
+Covers git discovery (tracked / modified / untracked / ignored / extension /
+exclude) and the telescope integration (stubbed, so telescope need not be
+installed).
+
+## Roadmap
+
+- `[[wikilinks]]` with completion and navigation
+- Backlinks and tags
+- Daily notes
+- Graph view

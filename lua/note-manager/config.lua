@@ -1,0 +1,42 @@
+-- Configuration defaults and merging.
+local M = {}
+
+M.defaults = {
+  -- nil = auto-detect the git root, falling back to the current directory.
+  root = nil,
+  -- File extensions treated as notes.
+  extensions = { "md", "markdown" },
+  -- Lua patterns matched against the path relative to the root.
+  exclude = { "%.git/", "%.obsidian/" },
+  -- Also list files matched by .gitignore.
+  include_ignored = false,
+  -- How <CR> opens a file: "edit" | "split" | "vsplit" | "tab".
+  open_in = "edit",
+  -- Extra options merged into telescope's pickers.new({ ... }).
+  telescope = {},
+}
+
+local options = vim.deepcopy(M.defaults)
+
+---Merge user options over the defaults. List options are replaced wholesale.
+---@param opts table|nil
+---@return table
+function M.setup(opts)
+  opts = opts or {}
+  local merged = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts)
+  if opts.extensions then
+    merged.extensions = vim.deepcopy(opts.extensions)
+  end
+  if opts.exclude then
+    merged.exclude = vim.deepcopy(opts.exclude)
+  end
+  options = merged
+  return options
+end
+
+---@return table
+function M.get()
+  return options
+end
+
+return M

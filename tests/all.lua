@@ -1,0 +1,21 @@
+local this = debug.getinfo(1, "S").source:sub(2)
+local testdir = vim.fn.fnamemodify(this, ":h")
+local root = vim.fn.fnamemodify(testdir, ":h")
+
+vim.cmd("set runtimepath^=" .. vim.fn.fnameescape(root))
+
+_G.NMTEST = dofile(testdir .. "/framework.lua")
+
+dofile(testdir .. "/test_git.lua")
+dofile(testdir .. "/test_telescope.lua")
+
+local ok = _G.NMTEST.run()
+
+-- Remove the scratch repo created by the git tests.
+vim.fn.delete(root .. "/.tmp-tests", "rf")
+
+if ok then
+  vim.cmd("qa!")
+else
+  vim.cmd("cquit 1")
+end

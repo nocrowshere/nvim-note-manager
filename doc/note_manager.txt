@@ -1,0 +1,75 @@
+*note_manager.txt*   An Obsidian-style note manager for Neovim
+
+==============================================================================
+CONTENTS                                                  *note_manager-contents*
+
+  1. Introduction ......................... |note_manager-intro|
+  2. Setup ................................ |note_manager-setup|
+  3. Commands ............................. |note_manager-commands|
+  4. Keymaps .............................. |note_manager-keymaps|
+  5. Configuration ........................ |note_manager-config|
+
+==============================================================================
+1. INTRODUCTION                                        *note_manager-intro*
+
+note_manager is an Obsidian replacement for Neovim, built one feature at a
+time.
+
+v0.1 provides a git-aware, fuzzy Markdown file finder powered by telescope.nvim
+(https://github.com/nvim-telescope/telescope.nvim).
+
+File discovery uses `git ls-files`, so uncommitted (modified and untracked)
+files are included while `.gitignore` is still honoured. Results are shown with
+telescope, so the picker is an insert-mode prompt with telescope's usual
+mappings and preview.
+
+==============================================================================
+2. SETUP                                                  *note_manager-setup*
+
+Requires telescope.nvim and plenary.nvim to be installed.
+
+Call setup() from your configuration, for example from
+`lua/<your>/init.lua`: >
+
+    require("note-manager").setup({})
+<
+Requiring the module registers the |:NoteFind| command. setup() itself is
+optional and only applies configuration. With a module-only install (just
+lua/note-manager symlinked), this require is what makes |:NoteFind|
+available; alternatively put the whole repository on 'runtimepath'.
+
+==============================================================================
+3. COMMANDS                                          *note_manager-commands*
+
+:NoteFind                                                       *:NoteFind*
+
+    Open the telescope fuzzy Markdown file finder for the current project.
+
+==============================================================================
+4. KEYMAPS                                          *note_manager-keymaps*
+
+The picker is telescope, so telescope's normal prompt keymaps apply. These
+select actions are wired to the plugin's 'open_in' setting:
+
+    <CR>            Open the selected file ('open_in')
+    <C-x>           Open in a horizontal split
+    <C-v>           Open in a vertical split
+    <C-t>           Open in a new tab
+    <Esc>           Close the picker
+
+Use telescope's own keys for preview scrolling, multi-select, etc.
+
+==============================================================================
+5. CONFIGURATION                                    *note_manager-config*
+
+>lua
+    require("note-manager").setup({
+      root = nil,                            -- nil = auto-detect git root
+      extensions = { "md", "markdown" },
+      exclude = { "%.git/", "%.obsidian/" }, -- Lua patterns
+      include_ignored = false,
+      open_in = "edit",                      -- edit | split | vsplit | tab
+      telescope = {},                        -- merged into pickers.new({})
+    })
+<
+vim:tw=78:ts=8:ft=help:norl:

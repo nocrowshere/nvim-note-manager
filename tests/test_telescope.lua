@@ -1,0 +1,84 @@
+-- Verifies the telescope integration without telescope installed, by stubbing
+-- the telescope modules it requires.
+local T = _G.NMTEST
+
+local function stub_telescope(captured)
+  package.loaded["telescope.pickers"] = {
+    new = function(opts, pconf)
+      captured.opts = opts
+      captured.pconf = pconf
+      return {
+        find = function()
+          captured.found = true
+        end,
+      }
+    end,
+  }
+  package.loaded["telescope.finders"] = {
+    new_table = function(tconf)
+      captured.table = tconf
+      return { __table = true }
+    end,
+  }
+  package.loaded["telescope.config"] = {
+    values = {
+      file_sorter = function()
+        return { __sorter = true }
+      end,
+      file_previewer = function()
+        return { __previewer = true }
+      end,
+    },
+  }
+  local function action()
+    return { replace = function() end }
+  end
+  package.loaded["telescope.actions"] = {
+    select_default = action(),
+    select_horizontal = action(),
+    select_vertical = action(),
+    select_tab = action(),
+    close = function() end,
+  }
+  package.loaded["telescope.actions.state"] = {
+    get_selected_entry = function()
+      return nil
+    end,
+  }
+end
+
+T.test("telescope finder is built from the markdown items", function()
+  local captured = {}
+  stub_telescope(captured)
+
+  local items = {
+    { text = "a.md", display = "a.md", data = { path = "/vault/a.md" } },
+    { text = "sub/b.md", display = "sub/b.md", data = { path = "/vault/sub/b.md" } },
+  }
+  require("note-manager.telescope").find_files("/vault", items, {})
+
+  T.eq(captured.opts.cwd, "/vault")
+  T.truthy(captured.pconf, "picker config")
+  T.truthy(captured.pconf.attach_mappings, "attach_mappings set")
+  T.truthy(captured.pconf.finder, "finder set")
+  T.eq(captured.table.results, { "/vault/a.md", "/vault/sub/b.md" })
+  T.truthy(captured.found, "picker.find() called")
+
+  -- entry_maker produces a telescope entry with a relative display
+  local entry = captured.table.entry_maker("/vault/sub/b.md")
+  T.eq(entry.value, "/vault/sub/b.md")
+  T.eq(entry.path, "/vault/sub/b.md")
+  T.eq(entry.ordinal, "sub/b.md")
+end)
+
+T.test("telescope options are merged from config", function()
+  local captured = {}
+  stub_telescope(captured)
+  require("note-manager.config").setup({ telescope = { sorting_strategy = "ascending" } })
+  require("note-manager.telescope").find_files("/vault", {
+    { text = "a.md", display = "a.md", data = { path = "/vault/a.md" } },
+  }, {})
+  T.eq(captured.opts.sorting_strategy, "ascending")
+  T.eq(captured.opts.cwd, "/vault")
+  require("note-manager.config").setup({})
+end)

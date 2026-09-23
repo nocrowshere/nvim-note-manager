@@ -1,0 +1,69 @@
+local T = _G.NMTEST
+local git = require("note-manager.git")
+
+local this = debug.getinfo(1, "S").source:sub(2)
+local testdir = vim.fn.fnamemodify(this, ":h")
+local root = vim.fn.fnamemodify(testdir, ":h")
+local repo = root .. "/.tmp-tests/repo"
+
+local function sh(cmd)
+  local res = vim.system({ "bash", "-lc", cmd }, { cwd = repo, text = true }):wait()
+  if res.code ~= 0 then
+    error(("command failed: %s\n%s"):format(cmd, res.stderr))
+  end
+  return res.stdout
+end
+
+local function write(rel, content)
+  local path = repo .. "/" .. rel
+  vim.fn.mkdir(vim.fn.fnamemodify(path, ":h"), "p")
+  vim.fn.writefile(vim.split(content, "\n"), path)
+end
+
+local function setup()
+  vim.fn.delete(repo, "rf")
+  vim.fn.mkdir(repo, "p")
+  sh("git init -q")
+  sh("git config user.email test@example.com")
+  sh("git config user.name Test")
+  sh("git config commit.gpgsign false")
+  write(".gitignore", "ignored.md")
+  write("tracked.md", "# tracked")
+  write("uncommitted.md", "# uncommitted")
+  write("sub/nested.md", "# nested")
+  sh("git add .gitignore tracked.md uncommitted.md sub/nested.md")
+  sh("git commit -q -m init")
+  -- Work that is not committed yet:
+  write("uncommitted.md", "# uncommitted modified")
+  write("untracked.md", "# untracked")
+  write("ignored.md", "# ignored")
+  write("notes.txt", "not markdown")
+  write(".obsidian/config.md", "# excluded")
+end
+
+T.test("detects the repository root", function()
+  setup()
+  T.eq(git.root(repo), repo)
+end)
+
+T.test("returns nil outside a repository", function()
+  local outside = root .. "/.tmp-tests/not-a-repo"
+  vim.fn.mkdir(outside, "p")
+  T.falsy(git.root(outside))
+end)
+
+T.test("lists tracked, modified and untracked markdown files", function()
+  setup()
+  local files = git.files({ root = repo, exclude = { "%.obsidian/" } })
+  local rels = {}
+  for _, f in ipairs(files) do
+    rels[#rels + 1] = f.rel
+  end
+  table.sort(rels)
+  T.eq(rels, {
+    "sub/nested.md",
+    "tracked.md",
+    "uncommitted.md",
+    "untracked.md",
+  })
+end)
