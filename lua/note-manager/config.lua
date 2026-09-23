@@ -24,6 +24,10 @@ M.defaults = {
   frontmatter_max_lines = 60,
   -- Show a note's aliases next to its path in the results list.
   show_aliases = true,
+  -- Extension appended when creating notes from links (creation is future work).
+  link_extension = ".md",
+  -- Create a note when following a link to a missing target (not implemented yet).
+  create_missing = false,
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {},
 }

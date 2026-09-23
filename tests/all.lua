@@ -9,6 +9,7 @@ _G.NMTEST = dofile(testdir .. "/framework.lua")
 dofile(testdir .. "/test_git.lua")
 dofile(testdir .. "/test_metadata.lua")
 dofile(testdir .. "/test_tags.lua")
+dofile(testdir .. "/test_links.lua")
 dofile(testdir .. "/test_telescope.lua")
 
 local ok = _G.NMTEST.run()

@@ -1,0 +1,106 @@
+local T = _G.NMTEST
+local links = require("note-manager.links")
+local index = require("note-manager.index")
+
+T.test("extracts wikilinks with display text", function()
+  local ls = links.links_in_line("see [[Note]] and [[Other|Display]] here")
+  T.eq(#ls, 2)
+  T.eq(ls[1].file, "Note")
+  T.eq(ls[1].display, nil)
+  T.eq(ls[2].file, "Other")
+  T.eq(ls[2].display, "Display")
+end)
+
+T.test("parses headings, blocks, paths and embeds", function()
+  local l = links.links_in_line("![[folder/Note#My Heading|Shown]]")[1]
+  T.eq(l.file, "folder/Note")
+  T.eq(l.heading, "My Heading")
+  T.eq(l.display, "Shown")
+  T.truthy(l.is_embed)
+
+  local b = links.links_in_line("[[Note#^abc123]]")[1]
+  T.eq(b.file, "Note")
+  T.eq(b.block, "abc123")
+  T.eq(b.heading, nil)
+
+  local same = links.links_in_line("[[#Heading]]")[1]
+  T.eq(same.file, "")
+  T.eq(same.heading, "Heading")
+
+  T.eq(links.links_in_line("[[Note.md]]")[1].file, "Note.md")
+end)
+
+T.test("reports byte offsets for the target", function()
+  -- indices: x=1 sp=2 [=3 [=4 N=5 ... |=9 D=10 ]=11 ]=12
+  local l = links.links_in_line("x [[Note|D]] y")[1]
+  T.eq(l.start_col, 2)
+  T.eq(l.end_col, 12)
+  T.eq(l.content_start, 4)
+  T.eq(l.file_raw, "Note")
+end)
+
+T.test("resolves by path, same dir, basename and alias", function()
+  local items = {
+    { data = { path = "/v/a/Note.md", rel = "a/Note.md", aliases = { "First" } } },
+    { data = { path = "/v/b/Note.md", rel = "b/Note.md", aliases = {} } },
+    { data = { path = "/v/Other.md", rel = "Other.md", aliases = { "Second" } } },
+  }
+  local idx = index.build(items)
+
+  T.eq(index.resolve(idx, "a/Note", nil), { "/v/a/Note.md" })
+  T.eq(index.resolve(idx, "a/Note.md", nil), { "/v/a/Note.md" })
+  T.eq(index.resolve(idx, "Note", nil), { "/v/a/Note.md", "/v/b/Note.md" })
+  T.eq(index.resolve(idx, "Note", "b"), { "/v/b/Note.md", "/v/a/Note.md" })
+  T.eq(index.resolve(idx, "First", nil), { "/v/a/Note.md" })
+  T.eq(index.resolve(idx, "Second", nil), { "/v/Other.md" })
+  T.eq(index.resolve(idx, "a/note", nil), { "/v/a/Note.md" })
+  T.eq(index.resolve(idx, "Nope", nil), {})
+end)
+
+T.test("disambiguates a link target, keeping display and heading", function()
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "See [[Note#Intro|the note]] here" })
+  local link = links.links_in_line(vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1])[1]
+  link.lnum = 1
+  links.disambiguate(buf, link, "/v/b/Note.md", "/v")
+  T.eq(vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1], "See [[b/Note#Intro|the note]] here")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+T.test("finds headings (including nested)", function()
+  local lines = { "# Top", "text", "## Sub", "## Other", "### Deep" }
+  T.eq(links.find_heading(lines, "Top"), 1)
+  T.eq(links.find_heading(lines, "Sub"), 3)
+  T.eq(links.find_heading(lines, "Top#Sub"), 3)
+  T.eq(links.find_heading(lines, "Other##Deep"), 5)
+  T.falsy(links.find_heading(lines, "Nope"))
+end)
+
+T.test("follows a link to another note", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ "# Beta", "", "see [[Alpha]]" }, dir .. "/Beta.md")
+  vim.fn.writefile({ "# Alpha", "## Intro", "body" }, dir .. "/Alpha.md")
+
+  vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/Beta.md"))
+  vim.api.nvim_win_set_cursor(0, { 3, 6 })
+  links.follow({ root = dir })
+
+  T.eq(vim.api.nvim_buf_get_name(0), dir .. "/Alpha.md")
+  vim.fn.delete(dir, "rf")
+end)
+
+T.test("following [[Alpha#Intro]] opens the note at the heading", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ "# Beta", "see [[Alpha#Intro]]" }, dir .. "/Beta.md")
+  vim.fn.writefile({ "# Alpha", "text", "## Intro", "body" }, dir .. "/Alpha.md")
+
+  vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/Beta.md"))
+  vim.api.nvim_win_set_cursor(0, { 2, 6 })
+  links.follow({ root = dir })
+
+  T.eq(vim.api.nvim_buf_get_name(0), dir .. "/Alpha.md")
+  T.eq(vim.api.nvim_win_get_cursor(0)[1], 3)
+  vim.fn.delete(dir, "rf")
+end)

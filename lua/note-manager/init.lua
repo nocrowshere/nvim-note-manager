@@ -55,6 +55,12 @@ function M.register_commands()
   vim.api.nvim_create_user_command("NoteMetadata", function()
     require("note-manager").debug_metadata()
   end, { desc = "Show the current note's frontmatter aliases and tags" })
+
+  vim.api.nvim_create_user_command("NoteOpenLink", function(cmd)
+    require("note-manager").open_link({
+      target = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Open the [[wikilink]] under the cursor" })
 end
 
 ---Fuzzy-find markdown files in the current project.
@@ -65,6 +71,13 @@ function M.find_files(opts)
 
   local root, items = require("note-manager.sources.files").get()
   return require("note-manager.telescope").find_files(root, items, opts)
+end
+
+---Open the [[wikilink]] under the cursor (or `opts.target`).
+---@param opts table|nil { target, root, create_missing }
+function M.open_link(opts)
+  ensure_setup()
+  return require("note-manager.links").follow(opts or {})
 end
 
 -- Register commands as soon as the module is required, so that a

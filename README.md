@@ -13,6 +13,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
   untracked files, while still honouring `.gitignore`.
 - Match notes by their YAML frontmatter **aliases** as well as by path.
 - Restrict results with `#tag` terms, including subtags like `music/analysis`.
+- Follow Obsidian-style `[[wikilinks]]` with `:NoteOpenLink`.
 - Open results in the current window, a split, a vsplit, or a tab.
 
 ## Requirements
@@ -59,8 +60,9 @@ in a module-only install.
 
 ## Usage
 
-Run `:NoteFind`. Run `:NoteMetadata` on a note to print the frontmatter
-aliases/tags the plugin parsed (handy when a `#tag` search surprises you).
+Run `:NoteFind`. Run `:NoteOpenLink` to follow the `[[wikilink]]` under the
+cursor. Run `:NoteMetadata` on a note to print the frontmatter aliases/tags the
+plugin parsed (handy when a `#tag` search surprises you).
 
 ### Keymaps
 
@@ -126,6 +128,34 @@ matches `music` and `music/analysis` (and `#music` would also match a tag like
 `musical`). Multiple `#tags` are ANDed. Only the frontmatter `tags` key is read
 (no inline body tags).
 
+## Links
+
+Obsidian-style `[[wikilinks]]` in your notes are resolved and opened with
+`:NoteOpenLink` (put the cursor on the link). Supported forms:
+
+```
+[[Note]]                  [[Note|Display]]
+[[Note#Heading]]          [[Note#Heading|Display]]
+[[Note#^block-id]]        [[#Heading]]        (same file)
+[[folder/Note]]           [[Note.md]]         ![[Note]] (embeds)
+```
+
+Resolution is case-insensitive and tries, in order: the exact vault path, the
+target relative to the current note's folder, a unique basename anywhere in the
+vault, then a frontmatter alias.
+
+If several notes share the name, a telescope picker opens and the link is
+**rewritten in place** to the chosen path (e.g. `[[Note]]` → `[[sub/Note]]`),
+keeping any `|display` and `#heading`. `:NoteOpenLink <name|alias>` resolves a
+target directly, without a link under the cursor. Following a link to a missing
+note reports a warning for now (note creation is planned).
+
+Suggested mapping:
+
+```lua
+vim.keymap.set("n", "<leader>nl", "<cmd>NoteOpenLink<cr>", { desc = "Open link" })
+```
+
 ## Configuration
 
 ```lua
@@ -142,6 +172,8 @@ require("note-manager").setup({
   tag_keys = { "tags", "tag" },            -- frontmatter keys treated as tags
   frontmatter_max_lines = 60,              -- lines read when scanning frontmatter
   show_aliases = true,                     -- show aliases next to the path
+  link_extension = ".md",                  -- extension for (future) created notes
+  create_missing = false,                  -- create notes for missing links (future)
 
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {
@@ -156,6 +188,10 @@ require("note-manager").setup({
 - `require("note-manager").setup(opts)` — configure the plugin.
 - `require("note-manager").find_files(opts)` — open the finder.
   `opts` may contain `title`, `open_in`, and `telescope`.
+- `require("note-manager").open_link(opts)` — follow a `[[wikilink]]`.
+  `opts` may contain `target` (resolve a name/alias directly) and `root`.
+- `require("note-manager").debug_metadata(path)` — show parsed
+  frontmatter aliases/tags.
 
 ## Tests
 
