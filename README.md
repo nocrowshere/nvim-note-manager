@@ -15,6 +15,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Restrict results with `#tag` terms, including subtags like `music/analysis`.
 - Follow Obsidian-style `[[wikilinks]]` with `:NoteOpenLink` (and render them
   as their display text).
+- Find backlinks and unlinked mentions with `:NoteBacklinks`.
 - Open results in the current window, a split, a vsplit, or a tab.
 
 ## Requirements
@@ -63,7 +64,8 @@ in a module-only install.
 
 Run `:NoteFind`. Run `:NoteOpenLink` to follow the `[[wikilink]]` under the
 cursor, or `:NoteLinks` to pick a link from the current file with telescope
-(previewing the linked note at its heading).
+(previewing the linked note at its heading). Run `:NoteBacklinks` to list (and
+jump to) notes that link to or mention the current note.
 Run `:NoteMetadata` on a note to print the frontmatter aliases/tags the plugin
 parsed (handy when a `#tag` search surprises you).
 
@@ -158,7 +160,16 @@ Suggested mapping:
 ```lua
 vim.keymap.set("n", "<leader>nl", "<cmd>NoteOpenLink<cr>", { desc = "Open link" })
 vim.keymap.set("n", "<leader>nL", "<cmd>NoteLinks<cr>", { desc = "Pick a link" })
+vim.keymap.set("n", "<leader>nB", "<cmd>NoteBacklinks<cr>", { desc = "Backlinks" })
 ```
+
+### Backlinks
+
+`:NoteBacklinks` lists notes that reference the current note — both real
+`[[links]]` (resolved by name, path or alias) and plain-text **mentions** of the
+note's name/aliases. Each row shows `source:line  [link|mention]  <context>`;
+the preview shows the source note at that line, and Enter opens it there.
+Occurrences in fenced code are ignored.
 
 ## Rendering
 

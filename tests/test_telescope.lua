@@ -254,3 +254,32 @@ T.test("pick_links previews the resolved target file", function()
   end
   vim.fn.delete(dir, "rf")
 end)
+
+T.test("backlinks builds a picker from the vault", function()
+  local captured = {}
+  stub_telescope(captured)
+
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ "# B" }, dir .. "/B.md")
+  vim.fn.writefile({ "see [[B]] here" }, dir .. "/A.md")
+  vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/B.md"))
+
+  require("note-manager").backlinks({ root = dir })
+
+  T.truthy(captured.table, "finder table created")
+  T.eq(#captured.table.results, 1)
+  local entry = captured.table.entry_maker(captured.table.results[1])
+  T.eq(entry.path, dir .. "/A.md")
+  T.eq(entry.lnum, 1)
+  T.truthy(entry.display:find("A.md:1", 1, true), "shows source:line")
+  T.truthy(entry.display:find("[link]", 1, true), "shows kind")
+  T.truthy(captured.found, "picker.find() called")
+
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(b) and vim.api.nvim_buf_get_name(b):find(dir, 1, true) then
+      pcall(vim.api.nvim_buf_delete, b, { force = true })
+    end
+  end
+  vim.fn.delete(dir, "rf")
+end)

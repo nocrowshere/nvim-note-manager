@@ -342,6 +342,7 @@ function M.context(bufnr, root)
     index = index.build(items),
     current_dir = current_dir,
     path = path,
+    items = items,
   }
 end
 

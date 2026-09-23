@@ -67,6 +67,10 @@ function M.register_commands()
   vim.api.nvim_create_user_command("NoteLinks", function()
     require("note-manager").pick_links()
   end, { desc = "Pick a [[link]] from the current file (telescope)" })
+
+  vim.api.nvim_create_user_command("NoteBacklinks", function()
+    require("note-manager").backlinks()
+  end, { desc = "Pick a backlink to the current note (telescope)" })
 end
 
 ---Fuzzy-find markdown files in the current project.
@@ -157,6 +161,80 @@ function M.pick_links(opts)
         actions.close(prompt_bufnr)
         if entry and entry.link then
           links.follow_link(entry.link, { bufnr = bufnr, root = opts.root })
+        end
+      end)
+      return true
+    end,
+  }):find()
+end
+
+---Telescope picker of backlinks (and unlinked mentions) for the current note.
+---@param opts table|nil { root, telescope }
+function M.backlinks(opts)
+  ensure_setup()
+  opts = opts or {}
+
+  local backlinks = require("note-manager.backlinks")
+  local bufnr = vim.api.nvim_get_current_buf()
+  local entries = backlinks.find(bufnr, { root = opts.root })
+  if #entries == 0 then
+    vim.notify("note_manager: no backlinks found", vim.log.levels.INFO)
+    return
+  end
+
+  local ok, pickers = pcall(require, "telescope.pickers")
+  if not ok then
+    vim.notify("note_manager: telescope.nvim is required for :NoteBacklinks", vim.log.levels.ERROR)
+    return
+  end
+  local finders = require("telescope.finders")
+  local conf = require("telescope.config").values
+  local actions = require("telescope.actions")
+  local action_state = require("telescope.actions.state")
+  local config = require("note-manager.config").get()
+
+  local telescope_opts = opts.telescope or {}
+  local sorter = (conf.generic_sorter or conf.file_sorter)(telescope_opts)
+
+  local function open_at(entry)
+    local p = vim.fn.fnameescape(entry.path)
+    local mode = config.open_in or "edit"
+    if mode == "split" then
+      vim.cmd("split " .. p)
+    elseif mode == "vsplit" then
+      vim.cmd("vsplit " .. p)
+    elseif mode == "tab" then
+      vim.cmd("tabedit " .. p)
+    else
+      vim.cmd("edit " .. p)
+    end
+    pcall(vim.api.nvim_win_set_cursor, 0, { entry.lnum, 0 })
+    pcall(vim.cmd, "normal! zz")
+  end
+
+  pickers.new(telescope_opts, {
+    prompt_title = "Backlinks",
+    finder = finders.new_table({
+      results = entries,
+      entry_maker = function(e)
+        return {
+          value = e,
+          entry = e,
+          ordinal = e.rel .. " " .. e.text,
+          display = string.format("%s:%d  [%s]  %s", e.rel, e.lnum, e.kind, vim.trim(e.text)),
+          path = e.path,
+          lnum = e.lnum,
+        }
+      end,
+    }),
+    sorter = sorter,
+    previewer = conf.grep_previewer(telescope_opts),
+    attach_mappings = function(prompt_bufnr)
+      actions.select_default:replace(function()
+        local sel = action_state.get_selected_entry()
+        actions.close(prompt_bufnr)
+        if sel and sel.entry then
+          open_at(sel.entry)
         end
       end)
       return true
