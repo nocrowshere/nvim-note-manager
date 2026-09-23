@@ -12,6 +12,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Includes **uncommitted work**: tracked-and-modified files and brand-new
   untracked files, while still honouring `.gitignore`.
 - Match notes by their YAML frontmatter **aliases** as well as by path.
+- Restrict results with `#tag` terms, including subtags like `music/analysis`.
 - Open results in the current window, a split, a vsplit, or a tab.
 
 ## Requirements
@@ -58,7 +59,8 @@ in a module-only install.
 
 ## Usage
 
-Run `:NoteFind`.
+Run `:NoteFind`. Run `:NoteMetadata` on a note to print the frontmatter
+aliases/tags the plugin parsed (handy when a `#tag` search surprises you).
 
 ### Keymaps
 
@@ -107,6 +109,23 @@ are recognised, in block, inline (`[a, b]`), and scalar forms.
 Only the frontmatter (first `frontmatter_max_lines` lines, default 60) is read,
 so whole files are never scanned for search.
 
+## Tags
+
+Restrict the search to notes carrying a frontmatter `tags` entry by typing
+`#tag` as a space-separated term:
+
+```
+#music/analysis      notes tagged music/analysis (or a subtag)
+#music #todo         notes with both tags (ANDed)
+#music analysis      a tag filter combined with a text search
+```
+
+`#tag` terms are treated as filters, not text, so they aren't fuzzy-matched
+against paths. Matching is exact at tag boundaries and case-insensitive:
+`#music` matches `music` and `music/analysis`, but **not** `musical`. Multiple
+`#tags` are ANDed. Only the frontmatter `tags` key is read (no inline body
+tags).
+
 ## Configuration
 
 ```lua
@@ -119,6 +138,8 @@ require("note-manager").setup({
 
   search_aliases = true,                   -- match frontmatter aliases too
   alias_keys = { "aliases", "alias" },     -- frontmatter keys treated as aliases
+  search_tags = true,                      -- allow `#tag` restrictions
+  tag_keys = { "tags", "tag" },            -- frontmatter keys treated as tags
   frontmatter_max_lines = 60,              -- lines read when scanning frontmatter
   show_aliases = true,                     -- show aliases next to the path
 

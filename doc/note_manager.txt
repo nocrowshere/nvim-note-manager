@@ -9,6 +9,7 @@ CONTENTS                                                  *note_manager-contents
   4. Keymaps .............................. |note_manager-keymaps|
   5. Configuration ........................ |note_manager-config|
   6. Aliases .............................. |note_manager-aliases|
+  7. Tags ................................. |note_manager-tags|
 
 ==============================================================================
 1. INTRODUCTION                                        *note_manager-intro*
@@ -46,6 +47,11 @@ available; alternatively put the whole repository on 'runtimepath'.
 
     Open the telescope fuzzy Markdown file finder for the current project.
 
+:NoteMetadata                                               *:NoteMetadata*
+
+    Print the frontmatter aliases and tags parsed for the current buffer's
+    file. Useful for checking why a `#tag` search does or does not match.
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 
@@ -73,6 +79,8 @@ Use telescope's own keys for multi-select, etc.
       open_in = "edit",                      -- edit | split | vsplit | tab
       search_aliases = true,                 -- match frontmatter aliases
       alias_keys = { "aliases", "alias" },
+      search_tags = true,                    -- allow #tag restrictions
+      tag_keys = { "tags", "tag" },
       frontmatter_max_lines = 60,
       show_aliases = true,
       telescope = {},                        -- merged into pickers.new({})
@@ -94,5 +102,21 @@ and the aliases are shown next to the path in the results. Both `aliases` and
 Searching `card` matches the note above. Only the first
 'frontmatter_max_lines' lines are read. Set 'search_aliases' to false to search
 paths only, or 'show_aliases' to false to hide aliases from the list.
+
+==============================================================================
+7. TAGS                                                  *note_manager-tags*
+
+Restrict the search to notes carrying a frontmatter `tags` entry by typing
+`#tag` as a space-separated term. >
+
+    #music/analysis      notes tagged music/analysis (or a subtag)
+    #music #todo         notes with both tags (ANDed)
+    #music analysis      a tag filter combined with a text search
+<
+`#tag` terms are filters, not text, so they are not fuzzy-matched against
+paths. Matching is exact at tag boundaries and case-insensitive: `#music`
+matches `music` and `music/analysis`, but not `musical`. Multiple `#tags` are
+ANDed. Only the frontmatter `tags` key is read (no inline body tags). Set
+'search_tags' to false to disable.
 
 vim:tw=78:ts=8:ft=help:norl:

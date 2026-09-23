@@ -88,25 +88,26 @@ local function frontmatter_body(lines)
   return nil -- no closing delimiter inside the read window
 end
 
-local function parse_aliases(body, keys)
+local function parse_list(body, keys, opts)
+  opts = opts or {}
   local wanted = {}
   for _, k in ipairs(keys) do
-    wanted[k] = true
+    wanted[k:lower()] = true
   end
 
-  local aliases, seen = {}, {}
+  local values, seen = {}, {}
   local function add(value)
     local v = strip_quotes(value)
     if v ~= "" and not seen[v] then
       seen[v] = true
-      aliases[#aliases + 1] = v
+      values[#values + 1] = v
     end
   end
 
   local i = 1
   while i <= #body do
     local key, rest = body[i]:match("^([%w_%-%.]+)%s*:%s*(.*)$")
-    if key and wanted[key] then
+    if key and wanted[key:lower()] then
       if rest == "" then
         -- Block list:
         --   aliases:
@@ -114,7 +115,7 @@ local function parse_aliases(body, keys)
         --     - Bar
         local j = i + 1
         while j <= #body do
-          local item = body[j]:match("^%s+%-%s*(.*)$")
+          local item = body[j]:match("^%s*%-%s*(.*)$")
           if not item then
             break
           end
@@ -128,6 +129,10 @@ local function parse_aliases(body, keys)
           for _, part in ipairs(split_inline_list(value:sub(2, -2))) do
             add(part)
           end
+        elseif opts.split_commas then
+          for _, part in ipairs(split_inline_list(value)) do
+            add(part)
+          end
         else
           add(value)
         end
@@ -137,28 +142,32 @@ local function parse_aliases(body, keys)
       i = i + 1
     end
   end
-  return aliases
+  return values
 end
 
----Read note metadata. Currently only `aliases` is returned.
+---Read note metadata: frontmatter `aliases` and `tags`.
 ---@param path string
----@param opts table|nil { keys = string[], max_lines = integer }
----@return table { aliases = string[] }
+---@param opts table|nil { alias_keys, tag_keys, max_lines }
+---@return table { aliases = string[], tags = string[] }
 function M.read(path, opts)
   opts = opts or {}
   local max_lines = opts.max_lines or 60
-  local keys = opts.keys or { "aliases", "alias" }
+  local alias_keys = opts.alias_keys or { "aliases", "alias" }
+  local tag_keys = opts.tag_keys or { "tags", "tag" }
 
   local ok, lines = pcall(vim.fn.readfile, path, "", max_lines)
   if not ok or type(lines) ~= "table" then
-    return { aliases = {} }
+    return { aliases = {}, tags = {} }
   end
 
   local body = frontmatter_body(lines)
   if not body then
-    return { aliases = {} }
+    return { aliases = {}, tags = {} }
   end
-  return { aliases = parse_aliases(body, keys) }
+  return {
+    aliases = parse_list(body, alias_keys),
+    tags = parse_list(body, tag_keys, { split_commas = true }),
+  }
 end
 
 return M

@@ -11,6 +11,16 @@ local function aliases(content)
   return res
 end
 
+local function tags_of(content)
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  local path = dir .. "/note.md"
+  vim.fn.writefile(vim.split(content, "\n"), path)
+  local res = metadata.read(path).tags
+  vim.fn.delete(dir, "rf")
+  return res
+end
+
 T.test("parses a block alias list", function()
   T.eq(aliases("---\naliases:\n  - Foo\n  - Bar\n---\n# body\n"), { "Foo", "Bar" })
 end)
@@ -55,4 +65,29 @@ end)
 T.test("handles a missing file gracefully", function()
   local res = metadata.read(vim.fn.tempname() .. "/does-not-exist.md")
   T.eq(res.aliases, {})
+end)
+
+T.test("parses frontmatter tags (block, inline, scalar)", function()
+  T.eq(tags_of("---\ntags:\n  - music/analysis\n  - todo\n---\n"), { "music/analysis", "todo" })
+  T.eq(tags_of("---\ntags: [music, todo]\n---\n"), { "music", "todo" })
+  T.eq(tags_of("---\ntags: music\n---\n"), { "music" })
+  T.eq(tags_of("---\ntag: solo\n---\n"), { "solo" })
+end)
+
+T.test("returns empty tags without frontmatter", function()
+  T.eq(tags_of("# body\ntags: [music]\n"), {})
+end)
+
+T.test("parses unindented tag lists", function()
+  T.eq(tags_of("---\ntags:\n- music\n- todo\n---\n"), { "music", "todo" })
+end)
+
+T.test("matches frontmatter keys case-insensitively", function()
+  T.eq(tags_of("---\nTags:\n  - music\n---\n"), { "music" })
+  T.eq(aliases("---\nAliases: [Foo]\n---\n"), { "Foo" })
+end)
+
+T.test("splits comma scalars for tags (but not aliases)", function()
+  T.eq(tags_of("---\ntags: music, todo\n---\n"), { "music", "todo" })
+  T.eq(aliases("---\naliases: Foo, Bar\n---\n"), { "Foo, Bar" })
 end)

@@ -5,6 +5,8 @@
 -- telescope.nvim.
 local M = {}
 
+local tags = require("note-manager.tags")
+
 local function open(path, mode)
   local p = vim.fn.fnameescape(path)
   if mode == "split" then
@@ -53,6 +55,7 @@ function M.find_files(root, items, opts)
       path = item.data.path,
       rel = item.data.rel or relative(item.data.path),
       aliases = item.data.aliases or {},
+      tags = item.data.tags or {},
     }
   end
   if #results == 0 then
@@ -75,6 +78,49 @@ function M.find_files(root, items, opts)
       if entry and entry.value then
         open(entry.value, mode)
       end
+    end
+  end
+
+  -- Tag filtering happens in telescope's `filter_function` (which always
+  -- receives the entry), and the tag-stripped prompt is handed on for normal
+  -- text scoring + match highlighting.
+  local base_sorter = conf.file_sorter(telescope_opts)
+
+  -- Our tag filter is not monotonic as the prompt grows: typing "#mus" (no
+  -- match) then "#music" (match) would otherwise leave the note cached as
+  -- filtered by telescope's `discard` optimization. Disable it.
+  base_sorter.discard = false
+
+  local cached_prompt, cached_text, cached_filters
+  local function parse_prompt(prompt)
+    if prompt ~= cached_prompt then
+      cached_prompt = prompt
+      cached_text, cached_filters = tags.parse_query(prompt)
+    end
+    return cached_text, cached_filters
+  end
+
+  local base_filter = base_sorter.filter_function
+  base_sorter.filter_function = function(self, prompt, entry, cb_add, cb_filter)
+    local text, filters = parse_prompt(prompt)
+    if not tags.matches(entry and entry.tags or {}, filters) then
+      return -1, prompt -- telescope's FILTERED sentinel
+    end
+    if base_filter then
+      local filter_score, new_prompt = base_filter(self, text, entry, cb_add, cb_filter)
+      if filter_score == -1 then
+        return -1, new_prompt
+      end
+      return filter_score, new_prompt or text
+    end
+    return 0, text
+  end
+
+  local base_highlighter = base_sorter.highlighter
+  if base_highlighter then
+    base_sorter.highlighter = function(self, prompt, display)
+      local text = parse_prompt(prompt)
+      return base_highlighter(self, text, display)
     end
   end
 
@@ -101,10 +147,11 @@ function M.find_files(root, items, opts)
           display = display,
           ordinal = ordinal,
           aliases = aliases,
+          tags = entry.tags or {},
         }
       end,
     }),
-    sorter = conf.file_sorter(telescope_opts),
+    sorter = base_sorter,
     previewer = conf.file_previewer(telescope_opts),
     attach_mappings = function(prompt_bufnr, map)
       actions.select_default:replace(select_in(default_mode))

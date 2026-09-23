@@ -16,6 +16,10 @@ M.defaults = {
   search_aliases = true,
   -- Frontmatter keys treated as aliases.
   alias_keys = { "aliases", "alias" },
+  -- Allow restricting results with `#tag` terms in the prompt.
+  search_tags = true,
+  -- Frontmatter keys treated as tags.
+  tag_keys = { "tags", "tag" },
   -- How many lines of each file to read when looking for frontmatter.
   frontmatter_max_lines = 60,
   -- Show a note's aliases next to its path in the results list.

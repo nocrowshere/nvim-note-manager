@@ -23,7 +23,14 @@ local function stub_telescope(captured)
   package.loaded["telescope.config"] = {
     values = {
       file_sorter = function()
-        return { __sorter = true }
+        return {
+          scoring_function = function()
+            return 1
+          end,
+          highlighter = function()
+            return {}
+          end,
+        }
       end,
       file_previewer = function()
         return { __previewer = true }
@@ -154,4 +161,42 @@ T.test("show_aliases=false hides them but keeps them matchable", function()
   T.truthy(entry.ordinal:find("Zettelkasten", 1, true), "alias still matchable")
 
   require("note-manager.config").setup({})
+end)
+
+T.test("sorter filters by #tag via filter_function and disables discard", function()
+  local captured = {}
+  stub_telescope(captured)
+
+  require("note-manager.telescope").find_files("/vault", {
+    {
+      text = "a.md",
+      display = "a.md",
+      data = { path = "/vault/a.md", rel = "a.md", tags = { "music/analysis", "todo" } },
+    },
+  }, {})
+
+  local sorter = captured.pconf.sorter
+  T.truthy(sorter and sorter.filter_function, "filter_function installed")
+  T.eq(sorter.discard, false, "discard disabled (tag filter is non-monotonic)")
+
+  local function filter(prompt, entry)
+    return sorter.filter_function(sorter, prompt, entry, nil, nil)
+  end
+
+  local entry = { ordinal = "a.md", tags = { "music/analysis", "todo" } }
+
+  local score, text = filter("#music", entry)
+  T.truthy(score ~= -1, "subtag matches")
+  T.eq(text, "", "tag stripped from the text prompt")
+
+  local _, text2 = filter("#music foo", entry)
+  T.eq(text2, "foo", "text kept after tags are stripped")
+
+  T.eq((filter("#music/analysis", entry)), 0, "exact tag matches")
+  T.eq((filter("#music #todo", entry)), 0, "AND of tags matches")
+  T.eq((filter("#other", entry)), -1, "unknown tag filters out")
+  T.eq((filter("#music #other", entry)), -1, "missing tag filters out")
+
+  local other = { ordinal = "b.md", tags = { "musical" } }
+  T.eq((filter("#music", other)), -1, "musical != music")
 end)

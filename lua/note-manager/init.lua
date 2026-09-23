@@ -20,6 +20,27 @@ local function ensure_setup()
   end
 end
 
+---Print the frontmatter metadata parsed for a file (default: current buffer).
+---@param path string|nil
+---@return table { aliases = string[], tags = string[] }
+function M.debug_metadata(path)
+  path = path or vim.api.nvim_buf_get_name(0)
+  if path == "" then
+    vim.notify("note_manager: current buffer has no file", vim.log.levels.WARN)
+    return { aliases = {}, tags = {} }
+  end
+  local config = M.config.get()
+  local meta = require("note-manager.metadata").read(path, {
+    alias_keys = config.alias_keys,
+    tag_keys = config.tag_keys,
+    max_lines = config.frontmatter_max_lines,
+  })
+  vim.notify(
+    string.format("%s\naliases: %s\ntags: %s", path, vim.inspect(meta.aliases), vim.inspect(meta.tags))
+  )
+  return meta
+end
+
 ---Register the plugin's user commands. Safe to call multiple times.
 function M.register_commands()
   if vim.g.note_manager_commands_registered then
@@ -30,6 +51,10 @@ function M.register_commands()
   vim.api.nvim_create_user_command("NoteFind", function()
     require("note-manager").find_files()
   end, { desc = "Fuzzy find markdown files in the project" })
+
+  vim.api.nvim_create_user_command("NoteMetadata", function()
+    require("note-manager").debug_metadata()
+  end, { desc = "Show the current note's frontmatter aliases and tags" })
 end
 
 ---Fuzzy-find markdown files in the current project.
