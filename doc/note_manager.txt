@@ -100,6 +100,17 @@ available; alternatively put the whole repository on 'runtimepath'.
     Turn the visual selection into a [[wikilink]]: `[[selection]]`. With no
     selection (normal mode) it links the word under the cursor.
 
+:NoteExtract                                                 *:NoteExtract*
+
+    Extract content into its own note. In normal mode (cursor in a section)
+    it creates `<Parent File Name> - <Heading>.md` with the section body,
+    removes that body from the original, and replaces the heading with a
+    same-level link. Headings in the moved body are re-levelled to fit the new
+    note's title. In visual mode it prompts for a name, moves the selection
+    there and replaces it with `[[Name]]`. The new note is written without
+    being opened, so you stay in the original file in both cases. The body is
+    inserted at the template's `{{content}}` marker.
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 

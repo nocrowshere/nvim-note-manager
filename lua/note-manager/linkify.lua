@@ -1,4 +1,5 @@
--- Turn a visual selection (or the word under the cursor) into a [[wikilink]].
+-- Turn a visual selection (or the word under the cursor) into a [[wikilink]],
+-- and helpers for reading/replacing the last visual selection.
 local M = {}
 
 ---Build a wikilink from arbitrary text (trimmed, whitespace collapsed).
@@ -15,12 +16,6 @@ function M.link_for(text, opts)
 end
 
 ---Replace a buffer range (0-based cols, end exclusive) with `text`.
----@param bufnr integer
----@param l1 integer
----@param c1 integer
----@param l2 integer
----@param c2 integer
----@param text string
 function M.replace_text(bufnr, l1, c1, l2, c2, text)
   vim.api.nvim_buf_set_text(bufnr, l1, c1, l2, c2, { text })
 end
@@ -28,6 +23,40 @@ end
 local function clamp_col(bufnr, row, col)
   local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ""
   return math.max(0, math.min(col, #line))
+end
+
+---Read the last visual selection.
+---@return table|nil { text, l1, c1, l2, c2 }
+function M.get_visual()
+  local pos1 = vim.fn.getpos("'<")
+  local pos2 = vim.fn.getpos("'>")
+  local mode = vim.fn.visualmode()
+  local ok, region = pcall(vim.fn.getregion, pos1, pos2, { type = mode })
+  if not ok or type(region) ~= "table" then
+    return nil
+  end
+
+  local startp, endp = pos1, pos2
+  local okp, rpos = pcall(vim.fn.getregionpos, pos1, pos2, { type = mode })
+  if okp and type(rpos) == "table" and rpos[1] then
+    startp = rpos[1][1]
+    endp = rpos[#rpos][2]
+  end
+
+  return {
+    text = table.concat(region, "\n"),
+    l1 = startp[2] - 1,
+    c1 = startp[3] - 1,
+    l2 = endp[2] - 1,
+    c2 = endp[3],
+  }
+end
+
+---Replace a visual selection (from M.get_visual) with `text`.
+function M.replace_visual(bufnr, sel, text)
+  local c1 = clamp_col(bufnr, sel.l1, sel.c1)
+  local c2 = clamp_col(bufnr, sel.l2, sel.c2)
+  M.replace_text(bufnr, sel.l1, c1, sel.l2, c2, text)
 end
 
 ---Replace the current visual selection with a link (when `visual`), else link
@@ -38,35 +67,16 @@ function M.create(visual)
   local bufnr = vim.api.nvim_get_current_buf()
 
   if visual then
-    local pos1 = vim.fn.getpos("'<")
-    local pos2 = vim.fn.getpos("'>")
-    local mode = vim.fn.visualmode()
-
-    local ok, region = pcall(vim.fn.getregion, pos1, pos2, { type = mode })
-    if not ok or type(region) ~= "table" then
+    local sel = M.get_visual()
+    if not sel then
       vim.notify("note_manager: could not read the selection", vim.log.levels.WARN)
       return false
     end
-    local link = M.link_for(table.concat(region, "\n"))
+    local link = M.link_for(sel.text)
     if not link then
       return false
     end
-
-    local startp, endp = pos1, pos2
-    local okp, rpos = pcall(vim.fn.getregionpos, pos1, pos2, { type = mode })
-    if okp and type(rpos) == "table" and rpos[1] then
-      startp = rpos[1][1]
-      endp = rpos[#rpos][2]
-    end
-
-    local l1 = startp[2] - 1
-    local c1 = startp[3] - 1
-    local l2 = endp[2] - 1
-    local c2 = endp[3]
-    c1 = clamp_col(bufnr, l1, c1)
-    c2 = clamp_col(bufnr, l2, c2)
-
-    M.replace_text(bufnr, l1, c1, l2, c2, link)
+    M.replace_visual(bufnr, sel, link)
     return true
   end
 

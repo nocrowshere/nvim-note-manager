@@ -21,7 +21,17 @@ function M.create(opts)
   opts = opts or {}
   local config = require("note-manager.config").get()
   local git = require("note-manager.git")
-  local root = opts.root or git.root() or vim.fn.getcwd()
+
+  local current = opts.path or vim.api.nvim_buf_get_name(0)
+  local root = opts.root
+  if not root then
+    if current ~= "" then
+      local dir = vim.fn.fnamemodify(current, ":h")
+      root = git.root(dir) or dir
+    else
+      root = git.root() or vim.fn.getcwd()
+    end
+  end
 
   local raw = vim.trim(opts.name or "")
   if raw == "" then
@@ -39,7 +49,6 @@ function M.create(opts)
 
   local dest = opts.dir
   if not dest then
-    local current = opts.path or vim.api.nvim_buf_get_name(0)
     if current ~= "" and current:sub(1, #root + 1) == root .. "/" then
       dest = vim.fn.fnamemodify(current, ":h")
     else
@@ -56,7 +65,13 @@ function M.create(opts)
     return nil
   end
 
-  local content = require("note-manager.template").render_for(root, final_title, dest, opts.template)
+  local content = require("note-manager.template").render_for(
+    root,
+    final_title,
+    dest,
+    opts.template,
+    opts.content
+  )
   if not content then
     content = "# " .. final_title .. "\n"
   end

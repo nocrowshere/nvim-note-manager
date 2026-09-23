@@ -95,6 +95,10 @@ function M.register_commands()
   vim.api.nvim_create_user_command("NoteLink", function(cmd)
     require("note-manager").link({ visual = (cmd.range or 0) >= 1 })
   end, { range = true, desc = "Turn the selection into a [[wikilink]]" })
+
+  vim.api.nvim_create_user_command("NoteExtract", function(cmd)
+    require("note-manager").extract({ visual = (cmd.range or 0) >= 1 })
+  end, { range = true, desc = "Extract a heading/selection into its own note" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -357,6 +361,25 @@ end
 function M.link(opts)
   ensure_setup()
   return require("note-manager.linkify").create((opts or {}).visual == true)
+end
+
+---Extract the heading at the cursor (normal) or the visual selection (visual)
+---into its own note.
+---@param opts table|nil { visual = boolean }
+function M.extract(opts)
+  ensure_setup()
+  opts = opts or {}
+  local extract = require("note-manager.extract")
+
+  if opts.visual then
+    vim.ui.input({ prompt = "Extract to note: " }, function(name)
+      if name and vim.trim(name) ~= "" then
+        extract.selection(name)
+      end
+    end)
+    return
+  end
+  return extract.header()
 end
 
 -- Register commands as soon as the module is required, so that a

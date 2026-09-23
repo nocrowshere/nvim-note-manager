@@ -155,6 +155,18 @@ function M.render(text, ctx)
   out = out:gsub("{{%s*date:%s*([^}]-)%s*}}", function(fmt)
     return M.date(vim.trim(fmt), ctx.time)
   end)
+
+  local content = ctx.content or ""
+  if content == "" then
+    -- Drop the marker line (and, when it sits on its own line, the leftover
+    -- blank so an empty body leaves clean spacing).
+    out = out:gsub("[ \t]*{{%s*content%s*}}[ \t]*\n?", "")
+    out = out:gsub("\n\n\n+", "\n\n")
+  else
+    out = out:gsub("{{%s*content%s*}}", function()
+      return content
+    end)
+  end
   return out
 end
 
@@ -205,17 +217,19 @@ end
 ---@param title string
 ---@param from_dir string|nil
 ---@param name string|nil
+---@param content string|nil body inserted at {{content}}
 ---@return string|nil
-function M.render_for(root, title, from_dir, name)
-  local content = M.load(root, name, from_dir)
-  if not content then
+function M.render_for(root, title, from_dir, name, content)
+  local text = M.load(root, name, from_dir)
+  if not text then
     return nil
   end
   local config = require("note-manager.config").get()
-  return M.render(content, {
+  return M.render(text, {
     title = title,
     date_format = config.date_format or "YYYY-MM-DD",
     time = os.time(),
+    content = content,
   })
 end
 

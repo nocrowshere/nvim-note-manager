@@ -16,6 +16,8 @@ tags:
 
 # <%* tR += `${title}` %>
 
+{{content}}
+
 ## See also
 
 ## Reference

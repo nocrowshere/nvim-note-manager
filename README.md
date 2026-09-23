@@ -20,6 +20,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Create new notes from a template with `:NoteNew`.
 - Complete `[[links]]` (names, aliases, headings) as you type.
 - Turn a visual selection into a `[[wikilink]]` with `:NoteLink`.
+- Extract a heading section or selection into its own note with `:NoteExtract`.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
@@ -76,6 +77,8 @@ jump to) notes that link to or mention the current note. Run `:NoteRename` to
 rename the current note (it prompts for the new name) and update every
 `[[wikilink]]` that points to it. Run `:NoteNew` to create a note from the
 template. Run `:NoteLink` on a visual selection to wrap it as `[[selection]]`.
+Run `:NoteExtract` to move a heading section (normal mode) or the visual
+selection into its own note.
 Run `:NoteMetadata` on a note to print the frontmatter aliases/tags the plugin
 parsed (handy when a `#tag` search surprises you).
 
@@ -249,6 +252,31 @@ selection it links the word under the cursor. Suggested mapping:
 
 ```lua
 vim.keymap.set("x", "<leader>nl", "<cmd>NoteLink<cr>", { desc = "Link selection" })
+```
+
+### Extracting
+
+`:NoteExtract` pulls content into a new note:
+
+- **Heading** (normal mode, cursor in a section): creates
+  `<Parent File Name> - <Heading>.md` with the section body, removes that body
+  from the original, and replaces the heading with a same-level link, e.g.
+  `## [[Parent - Harmony|Harmony]]`. Headings inside the moved body are
+  re-levelled so they sit under the new note's title (an extracted `## Heading`
+  turns its `### Child` into `## Child`). You stay in the original file.
+- **Selection** (visual mode): prompts for a name, moves the selection there and
+  replaces it with `[[Name]]`. You stay in the original file.
+
+Extracted notes are rendered from the template, with the body inserted at the
+`{{content}}` marker — so add that marker to `Templates/Base.md` (between the
+title and `## See also`):
+
+```
+# <title>
+
+{{content}}
+
+## See also
 ```
 
 ## Rendering
