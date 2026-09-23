@@ -12,6 +12,14 @@ M.defaults = {
   include_ignored = false,
   -- How <CR> opens a file: "edit" | "split" | "vsplit" | "tab".
   open_in = "edit",
+  -- Search YAML frontmatter aliases in addition to file paths.
+  search_aliases = true,
+  -- Frontmatter keys treated as aliases.
+  alias_keys = { "aliases", "alias" },
+  -- How many lines of each file to read when looking for frontmatter.
+  frontmatter_max_lines = 60,
+  -- Show a note's aliases next to its path in the results list.
+  show_aliases = true,
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {},
 }

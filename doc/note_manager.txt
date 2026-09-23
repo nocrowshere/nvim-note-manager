@@ -8,6 +8,7 @@ CONTENTS                                                  *note_manager-contents
   3. Commands ............................. |note_manager-commands|
   4. Keymaps .............................. |note_manager-keymaps|
   5. Configuration ........................ |note_manager-config|
+  6. Aliases .............................. |note_manager-aliases|
 
 ==============================================================================
 1. INTRODUCTION                                        *note_manager-intro*
@@ -70,7 +71,28 @@ Use telescope's own keys for multi-select, etc.
       exclude = { "%.git/", "%.obsidian/" }, -- Lua patterns
       include_ignored = false,
       open_in = "edit",                      -- edit | split | vsplit | tab
+      search_aliases = true,                 -- match frontmatter aliases
+      alias_keys = { "aliases", "alias" },
+      frontmatter_max_lines = 60,
+      show_aliases = true,
       telescope = {},                        -- merged into pickers.new({})
     })
 <
+==============================================================================
+6. ALIASES                                            *note_manager-aliases*
+
+Notes whose YAML frontmatter defines aliases are matched by those aliases too,
+and the aliases are shown next to the path in the results. Both `aliases` and
+`alias` keys are recognised, in block, inline (`[a, b]`), and scalar forms. >
+
+    ---
+    aliases:
+      - Zettelkasten
+      - Card Index
+    ---
+<
+Searching `card` matches the note above. Only the first
+'frontmatter_max_lines' lines are read. Set 'search_aliases' to false to search
+paths only, or 'show_aliases' to false to hide aliases from the list.
+
 vim:tw=78:ts=8:ft=help:norl:

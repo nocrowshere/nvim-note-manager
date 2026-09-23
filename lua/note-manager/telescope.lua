@@ -40,9 +40,20 @@ function M.find_files(root, items, opts)
   local action_state = require("telescope.actions.state")
   local config = require("note-manager.config").get()
 
+  local function relative(path)
+    if path:sub(1, #root + 1) == root .. "/" then
+      return path:sub(#root + 2)
+    end
+    return path
+  end
+
   local results = {}
   for _, item in ipairs(items) do
-    results[#results + 1] = item.data.path
+    results[#results + 1] = {
+      path = item.data.path,
+      rel = item.data.rel or relative(item.data.path),
+      aliases = item.data.aliases or {},
+    }
   end
   if #results == 0 then
     vim.notify("note_manager: no markdown files found", vim.log.levels.WARN)
@@ -67,24 +78,29 @@ function M.find_files(root, items, opts)
     end
   end
 
-  local function relative(path)
-    if path:sub(1, #root + 1) == root .. "/" then
-      return path:sub(#root + 2)
-    end
-    return path
-  end
-
   pickers.new(telescope_opts, {
     prompt_title = opts.title or "Markdown Files",
     finder = finders.new_table({
       results = results,
-      entry_maker = function(path)
-        local rel = relative(path)
+      entry_maker = function(entry)
+        local rel = entry.rel
+        local aliases = entry.aliases or {}
+        local ordinal = rel
+        local display = rel
+        if #aliases > 0 then
+          -- Aliases become matchable; paths still rank first since they
+          -- appear at the start of the ordinal.
+          ordinal = rel .. " " .. table.concat(aliases, " ")
+          if config.show_aliases then
+            display = rel .. "   (" .. table.concat(aliases, ", ") .. ")"
+          end
+        end
         return {
-          value = path,
-          path = path,
-          display = rel,
-          ordinal = rel,
+          value = entry.path,
+          path = entry.path,
+          display = display,
+          ordinal = ordinal,
+          aliases = aliases,
         }
       end,
     }),

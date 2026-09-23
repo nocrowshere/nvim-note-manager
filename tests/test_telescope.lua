@@ -63,11 +63,20 @@ T.test("telescope finder is built from the markdown items", function()
   T.truthy(captured.pconf, "picker config")
   T.truthy(captured.pconf.attach_mappings, "attach_mappings set")
   T.truthy(captured.pconf.finder, "finder set")
-  T.eq(captured.table.results, { "/vault/a.md", "/vault/sub/b.md" })
   T.truthy(captured.found, "picker.find() called")
 
+  local paths = {}
+  for _, r in ipairs(captured.table.results) do
+    paths[#paths + 1] = r.path
+  end
+  T.eq(paths, { "/vault/a.md", "/vault/sub/b.md" })
+
   -- entry_maker produces a telescope entry with a relative display
-  local entry = captured.table.entry_maker("/vault/sub/b.md")
+  local entry = captured.table.entry_maker({
+    path = "/vault/sub/b.md",
+    rel = "sub/b.md",
+    aliases = {},
+  })
   T.eq(entry.value, "/vault/sub/b.md")
   T.eq(entry.path, "/vault/sub/b.md")
   T.eq(entry.ordinal, "sub/b.md")
@@ -102,4 +111,47 @@ T.test("attach_mappings binds C-h/C-t to preview scrolling", function()
   local actions = require("telescope.actions")
   T.truthy(bound["i:<C-h>"] == actions.preview_scrolling_down, "<C-h> -> preview down")
   T.truthy(bound["i:<C-t>"] == actions.preview_scrolling_up, "<C-t> -> preview up")
+end)
+
+T.test("aliases are added to the search ordinal and shown", function()
+  local captured = {}
+  stub_telescope(captured)
+  require("note-manager.config").setup({ show_aliases = true })
+
+  require("note-manager.telescope").find_files("/vault", {
+    {
+      text = "note.md",
+      display = "note.md",
+      data = { path = "/vault/note.md", rel = "note.md", aliases = { "Zettelkasten", "Card Index" } },
+    },
+  }, {})
+
+  local entry = captured.table.entry_maker(captured.table.results[1])
+  T.eq(entry.value, "/vault/note.md")
+  T.truthy(entry.ordinal:find("note.md", 1, true), "rel in ordinal")
+  T.truthy(entry.ordinal:find("Zettelkasten", 1, true), "alias in ordinal")
+  T.truthy(entry.ordinal:find("Card Index", 1, true), "alias in ordinal")
+  T.truthy(entry.display:find("Zettelkasten", 1, true), "alias in display")
+
+  require("note-manager.config").setup({})
+end)
+
+T.test("show_aliases=false hides them but keeps them matchable", function()
+  local captured = {}
+  stub_telescope(captured)
+  require("note-manager.config").setup({ show_aliases = false })
+
+  require("note-manager.telescope").find_files("/vault", {
+    {
+      text = "note.md",
+      display = "note.md",
+      data = { path = "/vault/note.md", rel = "note.md", aliases = { "Zettelkasten" } },
+    },
+  }, {})
+
+  local entry = captured.table.entry_maker(captured.table.results[1])
+  T.falsy(entry.display:find("Zettelkasten", 1, true), "alias hidden from display")
+  T.truthy(entry.ordinal:find("Zettelkasten", 1, true), "alias still matchable")
+
+  require("note-manager.config").setup({})
 end)

@@ -11,6 +11,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
   telescope's familiar UI (insert-mode prompt, preview, sorting, mappings).
 - Includes **uncommitted work**: tracked-and-modified files and brand-new
   untracked files, while still honouring `.gitignore`.
+- Match notes by their YAML frontmatter **aliases** as well as by path.
 - Open results in the current window, a split, a vsplit, or a tab.
 
 ## Requirements
@@ -87,6 +88,25 @@ The result is filtered by extension and by the `exclude` patterns, then handed
 to telescope. If the directory is not a git repository, a recursive `*.md`
 scan is used instead.
 
+## Aliases (metadata)
+
+Notes with YAML frontmatter aliases can be found by those aliases too:
+
+```markdown
+---
+aliases:
+  - Zettelkasten
+  - Card Index
+---
+```
+
+Searching `card` matches this note, and the results list shows
+`zettel-note.md   (Zettelkasten, Card Index)`. Both `aliases` and `alias` keys
+are recognised, in block, inline (`[a, b]`), and scalar forms.
+
+Only the frontmatter (first `frontmatter_max_lines` lines, default 60) is read,
+so whole files are never scanned for search.
+
 ## Configuration
 
 ```lua
@@ -96,6 +116,11 @@ require("note-manager").setup({
   exclude = { "%.git/", "%.obsidian/" },   -- Lua patterns vs relative path
   include_ignored = false,                 -- also list .gitignore'd files
   open_in = "edit",                        -- "edit" | "split" | "vsplit" | "tab"
+
+  search_aliases = true,                   -- match frontmatter aliases too
+  alias_keys = { "aliases", "alias" },     -- frontmatter keys treated as aliases
+  frontmatter_max_lines = 60,              -- lines read when scanning frontmatter
+  show_aliases = true,                     -- show aliases next to the path
 
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {
