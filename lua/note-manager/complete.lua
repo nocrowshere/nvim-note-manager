@@ -206,16 +206,36 @@ end
 
 local last_base = {}
 
-local function cmp_loaded()
-  return package.loaded["cmp"] ~= nil
+---Is nvim-cmp present AND actually using the note_manager source?
+local function cmp_uses_note_manager()
+  local ok, cmp = pcall(require, "cmp")
+  if not ok or type(cmp) ~= "table" or not cmp.core then
+    return false
+  end
+  local ok2, sources = pcall(function()
+    return cmp.core:get_sources()
+  end)
+  if not ok2 or type(sources) ~= "table" then
+    return false
+  end
+  for _, source in ipairs(sources) do
+    if source.name == "note_manager" then
+      return true
+    end
+  end
+  return false
 end
 
----Auto-popup while typing inside [[...]] (skipped when nvim-cmp is active).
+M._cmp_uses_note_manager = cmp_uses_note_manager
+
+---Auto-popup while typing inside [[...]].
+---Defers to nvim-cmp only when it is actually using the note_manager source;
+---otherwise falls back to Neovim's built-in completion.
 function M.auto_trigger()
   if not require("note-manager.config").get().link_completion then
     return
   end
-  if cmp_loaded() then
+  if cmp_uses_note_manager() then
     return
   end
 

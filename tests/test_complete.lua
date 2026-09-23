@@ -80,3 +80,28 @@ T.test("filters candidates by prefix, case-insensitively", function()
   T.eq(#complete.filter(items, "al"), 2)
   T.eq(#complete.filter(items, ""), 3)
 end)
+
+T.test("defers to cmp only when note_manager is an active source", function()
+  package.loaded["cmp"] = nil
+  T.falsy(complete._cmp_uses_note_manager(), "no cmp -> use built-in")
+
+  package.loaded["cmp"] = {
+    core = {
+      get_sources = function()
+        return { { name = "buffer" }, { name = "note_manager" } }
+      end,
+    },
+  }
+  T.truthy(complete._cmp_uses_note_manager(), "note_manager active -> defer")
+
+  package.loaded["cmp"] = {
+    core = {
+      get_sources = function()
+        return { { name = "buffer" }, { name = "path" } }
+      end,
+    },
+  }
+  T.falsy(complete._cmp_uses_note_manager(), "note_manager absent -> use built-in")
+
+  package.loaded["cmp"] = nil
+end)

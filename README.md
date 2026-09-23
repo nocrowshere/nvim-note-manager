@@ -227,9 +227,16 @@ Neovim's built-in completion, so it pops up automatically as you type and
 `note_manager` source:
 
 ```lua
+-- Once, at startup:
 require("cmp").register_source("note_manager",
   require("note-manager.cmp").new())
+
+-- In your cmp setup, add it to the sources:
+cmp.setup({ sources = { { name = "note_manager" }, ... } })
 ```
+
+If cmp is present but doesn't use the `note_manager` source, the built-in popup
+is used instead (so completion works either way).
 
 `]]` is left to you (nvim-autopairs already closes `[[`). Disable with
 `link_completion = false`.
