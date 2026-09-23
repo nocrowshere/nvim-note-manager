@@ -28,6 +28,10 @@ M.defaults = {
   link_extension = ".md",
   -- Create a note when following a link to a missing target (not implemented yet).
   create_missing = false,
+  -- Render [[wikilinks]] as their display text (requires 'conceallevel').
+  render_links = true,
+  -- Highlight group used for the rendered link text.
+  link_highlight = "NoteManagerLink",
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {},
 }

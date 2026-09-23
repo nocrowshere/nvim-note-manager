@@ -37,9 +37,42 @@ local function parse_content(content)
   return {
     file = vim.trim(file_raw),
     file_raw = file_raw,
+    body_raw = body_raw,
+    has_display = display ~= nil,
     display = display,
     heading = heading,
     block = block,
+  }
+end
+
+---Byte layout used to render a link as its display text.
+---@param link table from links_in_line
+---@return table { conceal_start, visible_start, visible_end, end_col, text }
+function M.visible_geometry(link)
+  local conceal_start = link.start_col - (link.is_embed and 1 or 0)
+  local body = link.body_raw or link.file_raw or link.file or ""
+  local visible_start, visible_end, text
+
+  if link.has_display and link.display ~= nil and link.display ~= "" then
+    visible_start = link.content_start + #body + 1 -- skip the "|"
+    visible_end = link.end_col - 2 -- before "]]"
+    text = link.display
+  else
+    visible_start = link.content_start
+    visible_end = link.content_start + #body
+    text = body
+  end
+
+  if visible_end < visible_start then
+    visible_end = visible_start
+  end
+
+  return {
+    conceal_start = conceal_start,
+    visible_start = visible_start,
+    visible_end = visible_end,
+    end_col = link.end_col,
+    text = text,
   }
 end
 

@@ -13,7 +13,8 @@ An Obsidian replacement for Neovim, built one feature at a time.
   untracked files, while still honouring `.gitignore`.
 - Match notes by their YAML frontmatter **aliases** as well as by path.
 - Restrict results with `#tag` terms, including subtags like `music/analysis`.
-- Follow Obsidian-style `[[wikilinks]]` with `:NoteOpenLink`.
+- Follow Obsidian-style `[[wikilinks]]` with `:NoteOpenLink` (and render them
+  as their display text).
 - Open results in the current window, a split, a vsplit, or a tab.
 
 ## Requirements
@@ -156,6 +157,27 @@ Suggested mapping:
 vim.keymap.set("n", "<leader>nl", "<cmd>NoteOpenLink<cr>", { desc = "Open link" })
 ```
 
+## Rendering
+
+Inside vault notes, `[[wikilinks]]` are concealed so only the display text
+shows, styled with the `NoteManagerLink` highlight (underline + link colour):
+
+```
+## [[CPE Bach Sonata Analysis - Form|Form]]   →   ## Form
+```
+
+This uses extmarks, so it needs conceal enabled in your config (the plugin does
+**not** change it):
+
+```lua
+vim.opt.conceallevel = 2
+vim.opt.concealcursor = "n"   -- reveal the raw link while inserting
+```
+
+Rendering only applies to notes inside the vault/git project (skipping fenced
+code). Override the colour by setting `NoteManagerLink`, or disable with
+`render_links = false`.
+
 ## Configuration
 
 ```lua
@@ -174,6 +196,8 @@ require("note-manager").setup({
   show_aliases = true,                     -- show aliases next to the path
   link_extension = ".md",                  -- extension for (future) created notes
   create_missing = false,                  -- create notes for missing links (future)
+  render_links = true,                     -- conceal [[links]] to their display text
+  link_highlight = "NoteManagerLink",      -- highlight group for rendered links
 
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {

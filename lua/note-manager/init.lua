@@ -10,6 +10,8 @@ M.config = require("note-manager.config")
 ---@return table resolved options
 function M.setup(opts)
   local config = M.config.setup(opts)
+  require("note-manager.render").setup()
+  require("note-manager.render").refresh()
   M._did_setup = true
   return config
 end
@@ -84,5 +86,6 @@ end
 -- module-only install (e.g. a symlink of just lua/note-manager)
 -- still gets :NoteFind without plugin/ being on 'runtimepath'.
 M.register_commands()
+require("note-manager.render").setup()
 
 return M

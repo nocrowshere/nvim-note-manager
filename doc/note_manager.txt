@@ -11,6 +11,7 @@ CONTENTS                                                  *note_manager-contents
   6. Aliases .............................. |note_manager-aliases|
   7. Tags ................................. |note_manager-tags|
   8. Links ................................ |note_manager-links|
+  9. Rendering ............................ |note_manager-render|
 
 ==============================================================================
 1. INTRODUCTION                                        *note_manager-intro*
@@ -91,6 +92,8 @@ Use telescope's own keys for multi-select, etc.
       show_aliases = true,
       link_extension = ".md",
       create_missing = false,
+      render_links = true,
+      link_highlight = "NoteManagerLink",
       telescope = {},                        -- merged into pickers.new({})
     })
 <
@@ -146,5 +149,22 @@ If several notes share the name, a telescope picker opens and the link is
 rewritten in place to the chosen path (e.g. `[[Note]]` -> `[[sub/Note]]`),
 keeping any `|display` and `#heading`. `:NoteOpenLink <name|alias>` resolves a
 target directly. Following a link to a missing note reports a warning for now.
+
+==============================================================================
+9. RENDERING                                        *note_manager-render*
+
+Inside vault notes, [[wikilinks]] are concealed so only their display text
+shows, highlighted with the `NoteManagerLink` group (underline + link colour): >
+
+    ## [[CPE Bach Sonata Analysis - Form|Form]]   ->   ## Form
+<
+This needs conceal enabled in your config (the plugin does not change it): >
+
+    vim.opt.conceallevel = 2
+    vim.opt.concealcursor = "n"   -- reveal the raw link while inserting
+<
+Rendering only applies to notes inside the vault/git project, and links inside
+fenced code are skipped. Override the `NoteManagerLink` highlight to change the
+colour, or set 'render_links' to false to disable.
 
 vim:tw=78:ts=8:ft=help:norl:

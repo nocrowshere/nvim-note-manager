@@ -104,3 +104,60 @@ T.test("following [[Alpha#Intro]] opens the note at the heading", function()
   T.eq(vim.api.nvim_win_get_cursor(0)[1], 3)
   vim.fn.delete(dir, "rf")
 end)
+
+T.test("computes visible geometry for link forms", function()
+  local function g(line)
+    return links.visible_geometry(links.links_in_line(line)[1])
+  end
+
+  local display = g("[[Target|Form]]")
+  T.eq(display.conceal_start, 0)
+  T.eq(display.visible_start, 9)
+  T.eq(display.visible_end, 13)
+  T.eq(display.end_col, 15)
+  T.eq(display.text, "Form")
+
+  local plain = g("[[Target]]")
+  T.eq(plain.visible_start, 2)
+  T.eq(plain.visible_end, 8)
+  T.eq(plain.end_col, 10)
+  T.eq(plain.text, "Target")
+
+  local embed = g("![[Note]]")
+  T.eq(embed.conceal_start, 0)
+  T.eq(embed.visible_start, 3)
+  T.eq(embed.visible_end, 7)
+  T.eq(embed.text, "Note")
+
+  T.eq(g("[[Note#Heading]]").text, "Note#Heading")
+  T.eq(g("[[#Heading]]").text, "#Heading")
+end)
+
+T.test("annotates wikilinks with conceal + highlight extmarks", function()
+  local render = require("note-manager.render")
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "## [[Target|Form]]" })
+  render.annotate(buf)
+
+  local marks = vim.api.nvim_buf_get_extmarks(buf, render.namespace(), 0, -1, { details = true })
+  local by = {}
+  for _, m in ipairs(marks) do
+    by[m[3]] = m[4] or {}
+  end
+
+  T.truthy(by[3] and by[3].end_col == 12, "prefix [[Target| concealed")
+  T.truthy(by[16] and by[16].end_col == 18, "suffix ]] concealed")
+  T.truthy(by[12] and by[12].end_col == 16, "display highlighted")
+  T.eq(by[12].hl_group, "NoteManagerLink")
+
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+T.test("does not render links inside fenced code", function()
+  local render = require("note-manager.render")
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "```", "[[Target|Form]]", "```" })
+  render.annotate(buf)
+  T.eq(vim.api.nvim_buf_get_extmarks(buf, render.namespace(), 0, -1, {}), {})
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
