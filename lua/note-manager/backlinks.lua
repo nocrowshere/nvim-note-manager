@@ -91,7 +91,7 @@ local function point_in_any(ranges, row, col)
   return false
 end
 
----Collect code-filtered wikilink targets for one file: { {lm, f}, ... }.
+---Collect code-filtered wikilink targets for one file: { {lm, f, d}, ... }.
 local function scan_links(path)
   local ok, lines = pcall(vim.fn.readfile, path)
   if not ok then
@@ -109,7 +109,7 @@ local function scan_links(path)
     if line:find("[[", 1, true) then
       for _, link in ipairs(links_mod.links_in_line(line)) do
         if not point_in_any(code, i - 1, link.start_col) then
-          out[#out + 1] = { lm = i, f = link.file }
+          out[#out + 1] = { lm = i, f = link.file, d = link.display }
         end
       end
     end
@@ -117,7 +117,7 @@ local function scan_links(path)
   return out
 end
 
-M._scan_links = scan_links
+M.scan_links = scan_links
 
 ---Find backlinks/mentions for the buffer's note.
 ---@param bufnr integer|nil

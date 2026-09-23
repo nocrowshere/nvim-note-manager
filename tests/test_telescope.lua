@@ -258,6 +258,27 @@ T.test("pick_links previews the resolved target file", function()
   vim.fn.delete(dir, "rf")
 end)
 
+T.test("link aliases are searchable in the finder", function()
+  local captured = {}
+  stub_telescope(captured)
+  require("note-manager.telescope").find_files("/vault", {
+    {
+      text = "note.md",
+      display = "note.md",
+      data = {
+        path = "/vault/note.md",
+        rel = "note.md",
+        aliases = { "Front" },
+        link_aliases = { "Back Alias" },
+      },
+    },
+  }, {})
+
+  local entry = captured.table.entry_maker(captured.table.results[1])
+  T.truthy(entry.ordinal:find("Front", 1, true), "frontmatter alias searchable")
+  T.truthy(entry.ordinal:find("Back Alias", 1, true), "link alias searchable")
+end)
+
 T.test("backlinks builds a picker from the vault", function()
   local captured = {}
   stub_telescope(captured)

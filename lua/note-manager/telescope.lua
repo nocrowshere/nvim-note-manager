@@ -56,6 +56,7 @@ function M.find_files(root, items, opts)
       rel = item.data.rel or relative(item.data.path),
       aliases = item.data.aliases or {},
       tags = item.data.tags or {},
+      link_aliases = item.data.link_aliases or {},
     }
   end
   if #results == 0 then
@@ -131,16 +132,27 @@ function M.find_files(root, items, opts)
       entry_maker = function(entry)
         local rel = entry.rel
         local aliases = entry.aliases or {}
-        local ordinal = rel
-        local display = rel
-        if #aliases > 0 then
-          -- Aliases become matchable; paths still rank first since they
-          -- appear at the start of the ordinal.
-          ordinal = rel .. " " .. table.concat(aliases, " ")
-          if config.show_aliases then
-            display = rel .. "   (" .. table.concat(aliases, ", ") .. ")"
-          end
+        local link_aliases = entry.link_aliases or {}
+
+        -- Searchable text: path first, then frontmatter aliases, then the
+        -- display text of links that point at this note.
+        local extra = {}
+        for _, a in ipairs(aliases) do
+          extra[#extra + 1] = a
         end
+        for _, a in ipairs(link_aliases) do
+          extra[#extra + 1] = a
+        end
+        local ordinal = rel
+        if #extra > 0 then
+          ordinal = rel .. " " .. table.concat(extra, " ")
+        end
+
+        local display = rel
+        if config.show_aliases and #aliases > 0 then
+          display = rel .. "   (" .. table.concat(aliases, ", ") .. ")"
+        end
+
         return {
           value = entry.path,
           path = entry.path,

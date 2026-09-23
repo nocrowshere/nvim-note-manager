@@ -123,6 +123,10 @@ are recognised, in block, inline (`[a, b]`), and scalar forms.
 Only the frontmatter (first `frontmatter_max_lines` lines, default 60) is read,
 so whole files are never scanned for search.
 
+The **display text of links** is searchable too: a note linked as
+`[[CPE Bach Sonata Analysis|Form]]` shows up when you search `Form`
+(`search_link_aliases`).
+
 ## Tags
 
 Restrict the search to notes carrying a frontmatter `tags` entry by typing
@@ -270,6 +274,7 @@ require("note-manager").setup({
   tag_keys = { "tags", "tag" },            -- frontmatter keys treated as tags
   frontmatter_max_lines = 60,              -- lines read when scanning frontmatter
   show_aliases = true,                     -- show aliases next to the path
+  search_link_aliases = true,              -- also match [[Target|Display]] display text
   link_extension = ".md",                  -- extension for created notes
   create_missing = true,                   -- create a note when following a missing link
   template_dir = "Templates",              -- templates folder (searched upward from the note)

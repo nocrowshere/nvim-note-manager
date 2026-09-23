@@ -6,7 +6,7 @@
 -- status); non-git vaults fall back to mtime/size.
 local M = {}
 
-local VERSION = 1
+local VERSION = 2
 local DIR = ".note-manager"
 local FILE = "cache.mpack"
 
