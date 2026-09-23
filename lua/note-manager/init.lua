@@ -81,6 +81,12 @@ function M.register_commands()
       new_name = (cmd.args ~= "" and cmd.args) or nil,
     })
   end, { nargs = "?", desc = "Rename the current note and relink references" })
+
+  vim.api.nvim_create_user_command("NoteNew", function(cmd)
+    require("note-manager").new_note({
+      name = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Create a new note in the current folder" })
 end
 
 ---Fuzzy-find markdown files in the current project.
@@ -303,6 +309,31 @@ function M.rename(opts)
   else
     local default = (path:match("([^/]+)$") or path):gsub("%.[^%.]+$", "")
     vim.ui.input({ prompt = "Rename note to: ", default = default }, perform)
+  end
+end
+
+---Create a new note (prompting for the name when `opts.name` is absent).
+---@param opts table|nil { name?, template?, dir?, root? }
+function M.new_note(opts)
+  ensure_setup()
+  opts = opts or {}
+
+  local function perform(name)
+    if not name or vim.trim(name) == "" then
+      return
+    end
+    require("note-manager.notes").create({
+      name = name,
+      root = opts.root,
+      dir = opts.dir,
+      template = opts.template,
+    })
+  end
+
+  if opts.name and opts.name ~= "" then
+    perform(opts.name)
+  else
+    vim.ui.input({ prompt = "New note name: " }, perform)
   end
 end
 

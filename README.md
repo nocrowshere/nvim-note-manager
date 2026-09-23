@@ -17,6 +17,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
   as their display text).
 - Find backlinks and unlinked mentions with `:NoteBacklinks`.
 - Rename a note and relink every `[[wikilink]]` to it with `:NoteRename`.
+- Create new notes from a template with `:NoteNew`.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
@@ -69,7 +70,8 @@ cursor, or `:NoteLinks` to pick a link from the current file with telescope
 (previewing the linked note at its heading). Run `:NoteBacklinks` to list (and
 jump to) notes that link to or mention the current note. Run `:NoteRename` to
 rename the current note (it prompts for the new name) and update every
-`[[wikilink]]` that points to it.
+`[[wikilink]]` that points to it. Run `:NoteNew` to create a note from the
+template.
 Run `:NoteMetadata` on a note to print the frontmatter aliases/tags the plugin
 parsed (handy when a `#tag` search surprises you).
 
@@ -198,6 +200,16 @@ path-style links the new path, and `#heading`/`#^block`/`|display` are
 preserved. Alias-based links are left alone (the alias still resolves). Tracked
 files are moved with `git mv` to keep history.
 
+### New notes
+
+`:NoteNew [name]` creates a note in the current note's folder (a `path/name`
+creates subfolders), rendered from the template (`template_dir`/`template`,
+default `Templates/Base.md`). Only the **title** and **date of creation** are
+filled: `{{title}}`, `{{date}}`, `{{date:FMT}}`, and the Templater forms
+`tp.file.creation_date("FMT")` and `tR += \`${title}\`` — other template JS is
+ignored. Following a missing `[[link]]` creates the note too (see
+`create_missing`).
+
 ## Rendering
 
 Inside vault notes, `[[wikilinks]]` are concealed so only the display text
@@ -241,8 +253,11 @@ require("note-manager").setup({
   tag_keys = { "tags", "tag" },            -- frontmatter keys treated as tags
   frontmatter_max_lines = 60,              -- lines read when scanning frontmatter
   show_aliases = true,                     -- show aliases next to the path
-  link_extension = ".md",                  -- extension for (future) created notes
-  create_missing = false,                  -- create notes for missing links (future)
+  link_extension = ".md",                  -- extension for created notes
+  create_missing = true,                   -- create a note when following a missing link
+  template_dir = "Templates",              -- templates folder (searched upward from the note)
+  template = "Base",                       -- default template name
+  date_format = "DD:MM:YYYY",              -- date format for {{date}}
   render_links = true,                     -- conceal [[links]] to their display text
   link_highlight = "NoteManagerLink",      -- highlight group for rendered links
 
@@ -261,6 +276,11 @@ require("note-manager").setup({
   `opts` may contain `title`, `open_in`, and `telescope`.
 - `require("note-manager").open_link(opts)` — follow a `[[wikilink]]`.
   `opts` may contain `target` (resolve a name/alias directly) and `root`.
+- `require("note-manager").new_note(opts)` — create a note from the
+  template. `opts` may contain `name`, `template`, and `root`.
+- `require("note-manager").rename(opts)` — rename a note and relink.
+  `opts` may contain `new_name`, `path`, and `root`.
+- `require("note-manager").backlinks(opts)` — pick backlinks.
 - `require("note-manager").debug_metadata(path)` — show parsed
   frontmatter aliases/tags.
 

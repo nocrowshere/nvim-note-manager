@@ -26,8 +26,14 @@ M.defaults = {
   show_aliases = true,
   -- Extension appended when creating notes from links (creation is future work).
   link_extension = ".md",
-  -- Create a note when following a link to a missing target (not implemented yet).
-  create_missing = false,
+  -- Create a note when following a link to a missing target.
+  create_missing = true,
+  -- Directory holding note templates (relative to the vault, searched upward).
+  template_dir = "Templates",
+  -- Default template name (without extension) for new notes.
+  template = "Base",
+  -- Date format used for {{date}} (templates may specify their own).
+  date_format = "DD:MM:YYYY",
   -- Render [[wikilinks]] as their display text (requires 'conceallevel').
   render_links = true,
   -- Highlight group used for the rendered link text.

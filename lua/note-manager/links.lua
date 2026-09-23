@@ -305,11 +305,7 @@ end
 ---@param target string
 ---@param root string
 function M.create_note(target, root)
-  vim.notify(
-    ("note_manager: note creation is not implemented yet ([[%s]])"):format(target),
-    vim.log.levels.WARN
-  )
-  return nil
+  return require("note-manager.notes").create({ name = target, root = root })
 end
 
 ---Build a resolution context (vault index + current dir) for a buffer.
@@ -365,7 +361,14 @@ function M.follow_link(link, opts)
   local candidates = index.resolve(ctx.index, link.file, ctx.current_dir)
   if #candidates == 0 then
     if opts.create_missing or config.create_missing then
-      M.create_note(link.file, ctx.root)
+      local created = require("note-manager.notes").create({
+        name = link.file,
+        root = ctx.root,
+        open = false,
+      })
+      if created then
+        M.open(created, link)
+      end
     else
       vim.notify(("note_manager: no note found for [[%s]]"):format(link.file), vim.log.levels.WARN)
     end
