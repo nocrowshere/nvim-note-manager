@@ -160,7 +160,9 @@ vim.keymap.set("n", "<leader>nl", "<cmd>NoteOpenLink<cr>", { desc = "Open link" 
 ## Rendering
 
 Inside vault notes, `[[wikilinks]]` are concealed so only the display text
-shows, styled with the `NoteManagerLink` highlight (underline + link colour):
+shows, styled with the `NoteManagerLink` highlight (underline + link colour).
+Ordinary markdown links (`[text](url)`) and bare `https://…` URLs are also
+underlined/coloured (their URLs stay visible):
 
 ```
 ## [[CPE Bach Sonata Analysis - Form|Form]]   →   ## Form
@@ -174,9 +176,11 @@ vim.opt.conceallevel = 2
 vim.opt.concealcursor = "n"   -- reveal the raw link while inserting
 ```
 
-Rendering only applies to notes inside the vault/git project (skipping fenced
-code). Override the colour by setting `NoteManagerLink`, or disable with
-`render_links = false`.
+Rendering only applies to notes inside the vault/git project, skipping fenced
+code. Standard-link detection is treesitter-powered (falling back to a regex
+when no markdown parser is available), so links inside code spans/fences are
+skipped; bare `https://…` URLs use a small regex. Override the colour by
+setting `NoteManagerLink`, or disable with `render_links = false`.
 
 ## Configuration
 

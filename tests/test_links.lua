@@ -161,3 +161,96 @@ T.test("does not render links inside fenced code", function()
   T.eq(vim.api.nvim_buf_get_extmarks(buf, render.namespace(), 0, -1, {}), {})
   vim.api.nvim_buf_delete(buf, { force = true })
 end)
+
+T.test("underlines markdown links and bare URLs", function()
+  local render = require("note-manager.render")
+  local buf = vim.api.nvim_create_buf(false, true)
+  local line = "see [Form](https://example.com) and https://ex.org/x."
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { line })
+  render.annotate(buf)
+
+  local marks = vim.api.nvim_buf_get_extmarks(buf, render.namespace(), 0, -1, { details = true })
+  local texts = {}
+  for _, m in ipairs(marks) do
+    if m[4] and m[4].hl_group == "NoteManagerLink" then
+      texts[#texts + 1] = line:sub(m[3] + 1, m[4].end_col)
+    end
+  end
+
+  T.truthy(vim.tbl_contains(texts, "Form"), "markdown link label underlined")
+  T.truthy(vim.tbl_contains(texts, "https://ex.org/x"), "bare URL underlined")
+  T.falsy(vim.tbl_contains(texts, "https://example.com"), "url inside () not separately underlined")
+
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+T.test("does not render links inside inline code", function()
+  local render = require("note-manager.render")
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "and `[code](https://nope)` here" })
+  render.annotate(buf)
+
+  local count = 0
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, render.namespace(), 0, -1, { details = true })) do
+    if m[4] and m[4].hl_group then
+      count = count + 1
+    end
+  end
+  T.eq(count, 0, "nothing rendered inside inline code")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+T.test("underlines image alt text and autolinks", function()
+  local render = require("note-manager.render")
+  local buf = vim.api.nvim_create_buf(false, true)
+  local line = "![Alt](https://img.example) and <https://auto.example>"
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { line })
+  render.annotate(buf)
+
+  local texts = {}
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, render.namespace(), 0, -1, { details = true })) do
+    if m[4] and m[4].hl_group then
+      texts[#texts + 1] = line:sub(m[3] + 1, m[4].end_col)
+    end
+  end
+  T.truthy(vim.tbl_contains(texts, "Alt"), "image alt underlined")
+  T.truthy(vim.tbl_contains(texts, "https://auto.example"), "autolink underlined without brackets")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+T.test("does not treat wikilinks as standard markdown links", function()
+  local render = require("note-manager.render")
+  local buf = vim.api.nvim_create_buf(false, true)
+  local line = "see [[Target|Form]]"
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { line })
+  render.annotate(buf)
+
+  local texts = {}
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, render.namespace(), 0, -1, { details = true })) do
+    if m[4] and m[4].hl_group then
+      texts[#texts + 1] = line:sub(m[3] + 1, m[4].end_col)
+    end
+  end
+  T.truthy(vim.tbl_contains(texts, "Form"), "wikilink display highlighted")
+  T.falsy(vim.tbl_contains(texts, "Target|Form"), "not highlighted as a standard link")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+T.test("regex fallback renders links and skips fenced code", function()
+  local render = require("note-manager.render")
+  local buf = vim.api.nvim_create_buf(false, true)
+  local lines = { "see [Form](https://example.com)", "```", "[X](https://y)", "```" }
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.api.nvim_buf_clear_namespace(buf, render.namespace(), 0, -1)
+  render.annotate_regex(buf, lines)
+
+  local rows = {}
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, render.namespace(), 0, -1, { details = true })) do
+    if m[4] and m[4].hl_group then
+      rows[#rows + 1] = m[2]
+    end
+  end
+  T.truthy(vim.tbl_contains(rows, 0), "link outside code rendered")
+  T.falsy(vim.tbl_contains(rows, 2), "no render inside fenced code")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)

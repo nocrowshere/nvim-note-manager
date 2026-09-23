@@ -154,7 +154,9 @@ target directly. Following a link to a missing note reports a warning for now.
 9. RENDERING                                        *note_manager-render*
 
 Inside vault notes, [[wikilinks]] are concealed so only their display text
-shows, highlighted with the `NoteManagerLink` group (underline + link colour): >
+shows, highlighted with the `NoteManagerLink` group (underline + link colour).
+Ordinary markdown links (`[text](url)`) and bare `https://...` URLs are also
+underlined/coloured (their URLs stay visible): >
 
     ## [[CPE Bach Sonata Analysis - Form|Form]]   ->   ## Form
 <
@@ -164,7 +166,9 @@ This needs conceal enabled in your config (the plugin does not change it): >
     vim.opt.concealcursor = "n"   -- reveal the raw link while inserting
 <
 Rendering only applies to notes inside the vault/git project, and links inside
-fenced code are skipped. Override the `NoteManagerLink` highlight to change the
+fenced code are skipped. Standard-link detection is treesitter-powered (with a
+regex fallback), so code spans and fences are handled; bare `https://...` URLs
+use a small regex. Override the `NoteManagerLink` highlight to change the
 colour, or set 'render_links' to false to disable.
 
 vim:tw=78:ts=8:ft=help:norl:
