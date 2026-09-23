@@ -16,6 +16,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Follow Obsidian-style `[[wikilinks]]` with `:NoteOpenLink` (and render them
   as their display text).
 - Find backlinks and unlinked mentions with `:NoteBacklinks`.
+- Rename a note and relink every `[[wikilink]]` to it with `:NoteRename`.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
@@ -66,7 +67,9 @@ in a module-only install.
 Run `:NoteFind`. Run `:NoteOpenLink` to follow the `[[wikilink]]` under the
 cursor, or `:NoteLinks` to pick a link from the current file with telescope
 (previewing the linked note at its heading). Run `:NoteBacklinks` to list (and
-jump to) notes that link to or mention the current note.
+jump to) notes that link to or mention the current note. Run `:NoteRename` to
+rename the current note (it prompts for the new name) and update every
+`[[wikilink]]` that points to it.
 Run `:NoteMetadata` on a note to print the frontmatter aliases/tags the plugin
 parsed (handy when a `#tag` search surprises you).
 
@@ -185,6 +188,15 @@ mtime/size. Unlinked-mention lookups are narrowed with ripgrep (falling back to
 `git grep`), so backlinks don't scan the whole vault.
 
 Clear it with `:NoteCacheClear` (it rebuilds on next use).
+
+### Rename
+
+`:NoteRename [new-name]` renames the current note (prompting if no name is
+given; a `name` stays in the same folder, a `path/name` moves it) and rewrites
+every `[[wikilink]]` that resolves to it. Name-style links get the new basename,
+path-style links the new path, and `#heading`/`#^block`/`|display` are
+preserved. Alias-based links are left alone (the alias still resolves). Tracked
+files are moved with `git mv` to keep history.
 
 ## Rendering
 

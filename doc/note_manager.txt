@@ -14,6 +14,7 @@ CONTENTS                                                  *note_manager-contents
   9. Rendering ............................ |note_manager-render|
  10. Backlinks ........................... |note_manager-backlinks|
  11. Cache ............................... |note_manager-cache|
+ 12. Rename .............................. |note_manager-rename|
 
 ==============================================================================
 1. INTRODUCTION                                        *note_manager-intro*
@@ -78,6 +79,12 @@ available; alternatively put the whole repository on 'runtimepath'.
 
     Delete the vault cache (`.note-manager/cache.mpack`). It is rebuilt on the
     next use.
+
+:NoteRename                                                   *:NoteRename*
+
+    Rename the current note and rewrite every [[wikilink]] that points to it.
+    With no argument it prompts for the new name; a `name` stays in the same
+    folder, a `path/name` moves the note.
 
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
@@ -214,5 +221,14 @@ Unlinked-mention lookups are narrowed with ripgrep (or `git grep`), so
 backlinks do not scan the whole vault.
 
 Use |:NoteCacheClear| to delete the cache; it is rebuilt on next use.
+
+==============================================================================
+12. RENAME                                         *note_manager-rename*
+
+|:NoteRename| renames the current note (prompting for the new name if none is
+given) and rewrites every [[wikilink]] that resolves to it. Name-style links
+get the new basename, path-style links the new vault path, and
+`#heading`/`#^block`/`|display` are preserved. Alias-based links are left alone
+because the alias still resolves. Tracked files are moved with `git mv`.
 
 vim:tw=78:ts=8:ft=help:norl:

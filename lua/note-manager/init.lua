@@ -75,6 +75,12 @@ function M.register_commands()
   vim.api.nvim_create_user_command("NoteCacheClear", function()
     require("note-manager").cache_clear()
   end, { desc = "Clear the note_manager vault cache" })
+
+  vim.api.nvim_create_user_command("NoteRename", function(cmd)
+    require("note-manager").rename({
+      new_name = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Rename the current note and relink references" })
 end
 
 ---Fuzzy-find markdown files in the current project.
@@ -266,6 +272,38 @@ function M.cache_clear(opts)
   end
   require("note-manager.cache").clear(root)
   vim.notify("note_manager: vault cache cleared")
+end
+
+---Rename the current note (or `opts.path`) and relink references to it.
+---Prompts for the new name unless `opts.new_name` is given.
+---@param opts table|nil { new_name?, path?, root? }
+function M.rename(opts)
+  ensure_setup()
+  opts = opts or {}
+
+  local path = opts.path or vim.api.nvim_buf_get_name(0)
+  if path == "" then
+    vim.notify("note_manager: no file to rename", vim.log.levels.WARN)
+    return
+  end
+
+  local function perform(name)
+    if not name or vim.trim(name) == "" then
+      return
+    end
+    require("note-manager.rename").rename({
+      path = path,
+      new_name = name,
+      root = opts.root,
+    })
+  end
+
+  if opts.new_name and opts.new_name ~= "" then
+    perform(opts.new_name)
+  else
+    local default = (path:match("([^/]+)$") or path):gsub("%.[^%.]+$", "")
+    vim.ui.input({ prompt = "Rename note to: ", default = default }, perform)
+  end
 end
 
 -- Register commands as soon as the module is required, so that a
