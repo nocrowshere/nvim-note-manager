@@ -95,6 +95,11 @@ available; alternatively put the whole repository on 'runtimepath'.
     subfolders), rendered from the template. With no argument it prompts for
     the name.
 
+:NoteLink                                                       *:NoteLink*
+
+    Turn the visual selection into a [[wikilink]]: `[[selection]]`. With no
+    selection (normal mode) it links the word under the cursor.
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 

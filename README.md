@@ -19,6 +19,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Rename a note and relink every `[[wikilink]]` to it with `:NoteRename`.
 - Create new notes from a template with `:NoteNew`.
 - Complete `[[links]]` (names, aliases, headings) as you type.
+- Turn a visual selection into a `[[wikilink]]` with `:NoteLink`.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
@@ -74,7 +75,7 @@ telescope
 jump to) notes that link to or mention the current note. Run `:NoteRename` to
 rename the current note (it prompts for the new name) and update every
 `[[wikilink]]` that points to it. Run `:NoteNew` to create a note from the
-template.
+template. Run `:NoteLink` on a visual selection to wrap it as `[[selection]]`.
 Run `:NoteMetadata` on a note to print the frontmatter aliases/tags the plugin
 parsed (handy when a `#tag` search surprises you).
 
@@ -232,6 +233,16 @@ require("cmp").register_source("note_manager",
 
 `]]` is left to you (nvim-autopairs already closes `[[`). Disable with
 `link_completion = false`.
+
+### Linking a selection
+
+`:NoteLink` wraps the visual selection as `[[selection]]` (whitespace trimmed /
+collapsed, so a multi-line selection still yields a single-line link); with no
+selection it links the word under the cursor. Suggested mapping:
+
+```lua
+vim.keymap.set("x", "<leader>nl", "<cmd>NoteLink<cr>", { desc = "Link selection" })
+```
 
 ## Rendering
 

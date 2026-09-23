@@ -91,6 +91,10 @@ function M.register_commands()
       name = (cmd.args ~= "" and cmd.args) or nil,
     })
   end, { nargs = "?", desc = "Create a new note in the current folder" })
+
+  vim.api.nvim_create_user_command("NoteLink", function(cmd)
+    require("note-manager").link({ visual = (cmd.range or 0) >= 1 })
+  end, { range = true, desc = "Turn the selection into a [[wikilink]]" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -346,6 +350,13 @@ function M.new_note(opts)
   else
     vim.ui.input({ prompt = "New note name: " }, perform)
   end
+end
+
+---Turn the visual selection (or the word under the cursor) into a [[wikilink]].
+---@param opts table|nil { visual = boolean }
+function M.link(opts)
+  ensure_setup()
+  return require("note-manager.linkify").create((opts or {}).visual == true)
 end
 
 -- Register commands as soon as the module is required, so that a

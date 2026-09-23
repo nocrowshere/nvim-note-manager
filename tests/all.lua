@@ -16,6 +16,7 @@ dofile(testdir .. "/test_rename.lua")
 dofile(testdir .. "/test_notes.lua")
 dofile(testdir .. "/test_complete.lua")
 dofile(testdir .. "/test_link_aliases.lua")
+dofile(testdir .. "/test_linkify.lua")
 dofile(testdir .. "/test_telescope.lua")
 
 local ok = _G.NMTEST.run()
