@@ -70,3 +70,28 @@ T.test("lists tracked, modified and untracked markdown files", function()
     "untracked.md",
   })
 end)
+
+T.test("reports git index hashes, status and grep hits", function()
+  setup()
+
+  local index = git.index_hashes(repo)
+  T.truthy(index["tracked.md"], "tracked file hashed")
+  T.truthy(index["sub/nested.md"], "nested tracked file hashed")
+  T.falsy(index["untracked.md"], "untracked not in the index")
+
+  local modified, untracked = git.status(repo)
+  T.truthy(modified["uncommitted.md"], "worktree modification detected")
+  T.truthy(untracked["untracked.md"], "untracked file detected")
+
+  T.truthy(git.head(repo), "HEAD commit hash")
+
+  local hits = git.grep_files(repo, { "tracked" })
+  T.truthy(hits, "a search tool is available")
+  local found = false
+  for _, rel in ipairs(hits) do
+    if rel == "tracked.md" then
+      found = true
+    end
+  end
+  T.truthy(found, "grep found tracked.md")
+end)

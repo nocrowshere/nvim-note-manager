@@ -7,6 +7,7 @@ vim.cmd("set runtimepath^=" .. vim.fn.fnameescape(root))
 _G.NMTEST = dofile(testdir .. "/framework.lua")
 
 dofile(testdir .. "/test_git.lua")
+dofile(testdir .. "/test_cache.lua")
 dofile(testdir .. "/test_metadata.lua")
 dofile(testdir .. "/test_tags.lua")
 dofile(testdir .. "/test_links.lua")

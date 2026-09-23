@@ -212,11 +212,13 @@ T.test("pick_links builds a picker from the current buffer's links", function()
   local captured = {}
   stub_telescope(captured)
 
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "see [[Alpha]] and [[Beta|Shown]]" })
   vim.api.nvim_set_current_buf(buf)
 
-  require("note-manager").pick_links()
+  require("note-manager").pick_links({ root = dir })
 
   T.truthy(captured.table, "finder table created")
   T.eq(#captured.table.results, 2)
@@ -228,6 +230,7 @@ T.test("pick_links builds a picker from the current buffer's links", function()
   T.truthy(captured.found, "picker.find() called")
 
   vim.api.nvim_buf_delete(buf, { force = true })
+  vim.fn.delete(dir, "rf")
 end)
 
 T.test("pick_links previews the resolved target file", function()

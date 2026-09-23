@@ -16,6 +16,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Follow Obsidian-style `[[wikilinks]]` with `:NoteOpenLink` (and render them
   as their display text).
 - Find backlinks and unlinked mentions with `:NoteBacklinks`.
+- Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
 ## Requirements
@@ -172,6 +173,18 @@ note's name/aliases. Real links are listed first, and each file appears once
 row shows `source:line  [link|mention]  <context>`; the preview shows the source
 note at that line, and Enter opens it there. Occurrences inside code (fences and
 inline spans) are ignored, and file scans are cached (keyed by mtime/size).
+
+## Cache
+
+Vault-wide data — frontmatter **aliases/tags** and **links** — is cached in
+`<vault>/.note-manager/cache.mpack`, and `.note-manager/` is added to the
+vault's `.gitignore`. Entries are invalidated with git (the index blob hash for
+tracked files, plus `git status` for worktree/untracked changes), so only files
+that actually changed are re-read and re-parsed; non-git vaults fall back to
+mtime/size. Unlinked-mention lookups are narrowed with ripgrep (falling back to
+`git grep`), so backlinks don't scan the whole vault.
+
+Clear it with `:NoteCacheClear` (it rebuilds on next use).
 
 ## Rendering
 

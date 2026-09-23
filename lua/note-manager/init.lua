@@ -71,6 +71,10 @@ function M.register_commands()
   vim.api.nvim_create_user_command("NoteBacklinks", function()
     require("note-manager").backlinks()
   end, { desc = "Pick a backlink to the current note (telescope)" })
+
+  vim.api.nvim_create_user_command("NoteCacheClear", function()
+    require("note-manager").cache_clear()
+  end, { desc = "Clear the note_manager vault cache" })
 end
 
 ---Fuzzy-find markdown files in the current project.
@@ -250,6 +254,18 @@ function M.backlinks(opts)
       return true
     end,
   }):find()
+end
+
+---Clear the vault cache (rebuilt on next use).
+---@param opts table|nil { root }
+function M.cache_clear(opts)
+  opts = opts or {}
+  local root = opts.root
+  if not root then
+    root = require("note-manager.git").root() or vim.fn.getcwd()
+  end
+  require("note-manager.cache").clear(root)
+  vim.notify("note_manager: vault cache cleared")
 end
 
 -- Register commands as soon as the module is required, so that a
