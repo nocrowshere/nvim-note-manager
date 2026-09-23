@@ -110,6 +110,12 @@ function M.register_commands()
       root = (cmd.args ~= "" and cmd.args) or nil,
     })
   end, { nargs = "?", complete = "dir", desc = "Unfold the [[link]] under the cursor into this note" })
+
+  vim.api.nvim_create_user_command("NotePasteImage", function(cmd)
+    require("note-manager").paste_image({
+      name = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Paste a clipboard image and insert an embed" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -400,6 +406,14 @@ end
 function M.unfold(opts)
   ensure_setup()
   return require("note-manager.unfold").unfold(opts or {})
+end
+
+---Paste a clipboard image into the vault and insert `![[name.ext]]`. Prompts
+---for a name unless `opts.name` is given.
+---@param opts table|nil { name?, dir?, command? }
+function M.paste_image(opts)
+  ensure_setup()
+  return require("note-manager.paste").paste(opts or {})
 end
 
 -- Register commands as soon as the module is required, so that a

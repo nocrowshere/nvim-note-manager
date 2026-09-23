@@ -48,6 +48,12 @@ M.defaults = {
   image_highlight = "NoteManagerImage",
   -- Command (string) or function used to open an image; nil = image.nvim / vim.ui.open.
   image_opener = nil,
+  -- Extension used when pasting a clipboard image.
+  paste_image_extension = "png",
+  -- Folder for pasted images, relative to the vault; nil = the note's folder.
+  paste_image_dir = nil,
+  -- Override the clipboard reader ({ argv }) used by :NotePasteImage.
+  paste_image_command = nil,
   -- Complete note names/aliases/headings inside [[...]] (built-in + nvim-cmp).
   link_completion = true,
   -- Complete frontmatter tags from the vault (built-in + nvim-cmp).

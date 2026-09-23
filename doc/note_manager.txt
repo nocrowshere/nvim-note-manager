@@ -122,6 +122,14 @@ available; alternatively put the whole repository on 'runtimepath'.
     dropped); otherwise the whole body is used. Headings are re-levelled to
     nest under the new heading, and the source note is deleted (moved back in).
 
+:NotePasteImage                                           *:NotePasteImage*
+
+    Write the image on the clipboard into the vault and insert its embed
+    (`![[name.png]]`) at the cursor. Prompts for a name unless one is given as
+    the argument; `:NotePasteImage assets/pic` creates `assets/pic.png` and
+    inserts `![[assets/pic.png]]`. A typed image extension is kept. The
+    clipboard is read with `wl-paste`, `xclip` or `pngpaste` (first available).
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 
@@ -166,6 +174,9 @@ Use telescope's own keys for multi-select, etc.
       image_extensions = { "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "tiff" },
       image_highlight = "NoteManagerImage",
       image_opener = nil,
+      paste_image_extension = "png",
+      paste_image_dir = nil,
+      paste_image_command = nil,
       link_completion = true,
       telescope = {},                        -- merged into pickers.new({})
     })
@@ -267,6 +278,13 @@ Note embeds like `![[Some Note]]` keep the normal link rendering. An Obsidian
 `|size` suffix (`![[img.png|300]]`) is stripped and ignored. Following an image
 link opens it (rendered by image.nvim, else via `vim.ui.open`) and never
 creates a note. Set 'render_images' to false to disable.
+
+|:NotePasteImage| writes the clipboard image into the vault and inserts its
+embed at the cursor, prompting for a name (or taking one as the argument).
+`assets/pic` creates `assets/pic.png` and inserts `![[assets/pic.png]]`; a typed
+extension (`shot.jpg`) is kept. The clipboard is read with `wl-paste`,
+`xclip` or `pngpaste` (first available); use 'paste_image_dir' to store images
+in a vault folder and 'paste_image_command' to override the reader.
 
 ==============================================================================
 10. BACKLINKS                                     *note_manager-backlinks*

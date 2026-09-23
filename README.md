@@ -16,6 +16,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Follow Obsidian-style `[[wikilinks]]` with `:NoteOpenLink` (and render them
   as their display text).
 - Render image embeds (`![[img.png]]`, `![alt](img.png)`) inline with image.nvim.
+- Paste a clipboard image as a new attachment with `:NotePasteImage`.
 - Find backlinks and unlinked mentions with `:NoteBacklinks`.
 - Rename a note and relink every `[[wikilink]]` to it with `:NoteRename`.
 - Create new notes from a template with `:NoteNew`.
@@ -36,6 +37,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
   back to a recursive `*.md` scan.
 - *Optional:* [image.nvim](https://github.com/3rd/image.nvim) plus ImageMagick
   for inline image rendering (kitty graphics or sixel).
+- *Optional:* `wl-clipboard`, `xclip` or `pngpaste` for `:NotePasteImage`.
 
 ## Installation
 
@@ -370,6 +372,18 @@ Give image.nvim note_manager's resolver so `![[…]]` resolves the Obsidian way
 - The embed is concealed to its file name with the `NoteManagerImage` highlight;
   disable with `render_images = false`.
 
+### Pasting
+
+`:NotePasteImage` writes the image on your clipboard into the vault and inserts
+its embed at the cursor. It prompts for a name (or take one as the argument);
+`assets/pic` creates `assets/pic.png` and inserts `![[assets/pic.png]]`, and a
+typed extension (`shot.jpg`) is kept.
+
+It reads the clipboard with `wl-paste` (Wayland), `xclip` (X11) or `pngpaste`
+(macOS), using the first available. By default images go next to the note;
+`paste_image_dir` stores them in a vault folder instead, and
+`paste_image_command` overrides the reader.
+
 ## Configuration
 
 ```lua
@@ -399,6 +413,9 @@ require("note-manager").setup({
   image_extensions = { "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "tiff" },
   image_highlight = "NoteManagerImage",    -- highlight group for image embeds
   image_opener = nil,                      -- command/function to open images
+  paste_image_extension = "png",           -- extension for pasted clipboard images
+  paste_image_dir = nil,                   -- vault folder for pasted images (nil = beside the note)
+  paste_image_command = nil,               -- override the clipboard reader, e.g. { "wl-paste", "--type", "image/png" }
   link_completion = true,                  -- complete names/aliases/headings in [[...]]
 
   -- Extra options merged into telescope's pickers.new({ ... }).
@@ -424,6 +441,8 @@ require("note-manager").setup({
 - `require("note-manager").backlinks(opts)` — pick backlinks.
 - `require("note-manager").image_resolve(doc, img, fallback)` — the
   `resolve_image_path` for image.nvim's markdown integration.
+- `require("note-manager").paste_image(opts)` — paste a clipboard
+  image and insert its embed. `opts` may contain `name`, `dir`, and `command`.
 - `require("note-manager").debug_metadata(path)` — show parsed
   frontmatter aliases/tags.
 
