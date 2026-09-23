@@ -40,6 +40,14 @@ M.defaults = {
   render_links = true,
   -- Highlight group used for the rendered link text.
   link_highlight = "NoteManagerLink",
+  -- Render image embeds (![[img.png]] and ![alt](img.png)) through image.nvim.
+  render_images = true,
+  -- File extensions treated as image embeds.
+  image_extensions = { "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "tiff" },
+  -- Highlight group used for image embeds.
+  image_highlight = "NoteManagerImage",
+  -- Command (string) or function used to open an image; nil = image.nvim / vim.ui.open.
+  image_opener = nil,
   -- Complete note names/aliases/headings inside [[...]] (built-in + nvim-cmp).
   link_completion = true,
   -- Complete frontmatter tags from the vault (built-in + nvim-cmp).
@@ -61,6 +69,9 @@ function M.setup(opts)
   end
   if opts.exclude then
     merged.exclude = vim.deepcopy(opts.exclude)
+  end
+  if opts.image_extensions then
+    merged.image_extensions = vim.deepcopy(opts.image_extensions)
   end
   options = merged
   return options

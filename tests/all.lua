@@ -18,6 +18,8 @@ dofile(testdir .. "/test_complete.lua")
 dofile(testdir .. "/test_link_aliases.lua")
 dofile(testdir .. "/test_linkify.lua")
 dofile(testdir .. "/test_extract.lua")
+dofile(testdir .. "/test_unfold.lua")
+dofile(testdir .. "/test_images.lua")
 dofile(testdir .. "/test_telescope.lua")
 
 local ok = _G.NMTEST.run()

@@ -111,6 +111,17 @@ available; alternatively put the whole repository on 'runtimepath'.
     being opened, so you stay in the original file in both cases. The body is
     inserted at the template's `{{content}}` marker.
 
+:NoteUnfold                                                   *:NoteUnfold*
+
+    The inverse of extraction: with the cursor on a [[link]], pull the linked
+    note back into the current file as a heading. The heading takes the link's
+    level (an extraction-style `## [[Parent - Harmony|Harmony]]` becomes
+    `## Harmony`); an inline link becomes a subsection of its enclosing
+    heading. If the note follows the template shape, only its `{{content}}`
+    region is inserted (frontmatter, the `# title` and `## See also` are
+    dropped); otherwise the whole body is used. Headings are re-levelled to
+    nest under the new heading, and the source note is deleted (moved back in).
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 
@@ -151,6 +162,10 @@ Use telescope's own keys for multi-select, etc.
       date_format = "DD:MM:YYYY",
       render_links = true,
       link_highlight = "NoteManagerLink",
+      render_images = true,
+      image_extensions = { "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "tiff" },
+      image_highlight = "NoteManagerImage",
+      image_opener = nil,
       link_completion = true,
       telescope = {},                        -- merged into pickers.new({})
     })
@@ -232,6 +247,26 @@ fenced code are skipped. Standard-link detection is treesitter-powered (with a
 regex fallback), so code spans and fences are handled; bare `https://...` URLs
 use a small regex. Override the `NoteManagerLink` highlight to change the
 colour, or set 'render_links' to false to disable.
+
+Image embeds (`![[img.png]]` and `![alt](img.png)`) are rendered inline by
+image.nvim (kitty graphics) when it is installed. Give image.nvim
+note_manager's resolver so Obsidian embeds resolve the Obsidian way, and the
+embed itself is concealed to its file name with the `NoteManagerImage` group. >
+
+    require("image").setup({
+      integrations = {
+        markdown = {
+          resolve_image_path = function(doc, img, fallback)
+            return require("note-manager").image_resolve(doc, img, fallback)
+          end,
+        },
+      },
+    })
+<
+Note embeds like `![[Some Note]]` keep the normal link rendering. An Obsidian
+`|size` suffix (`![[img.png|300]]`) is stripped and ignored. Following an image
+link opens it (rendered by image.nvim, else via `vim.ui.open`) and never
+creates a note. Set 'render_images' to false to disable.
 
 ==============================================================================
 10. BACKLINKS                                     *note_manager-backlinks*

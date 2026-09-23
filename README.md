@@ -15,6 +15,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Restrict results with `#tag` terms, including subtags like `music/analysis`.
 - Follow Obsidian-style `[[wikilinks]]` with `:NoteOpenLink` (and render them
   as their display text).
+- Render image embeds (`![[img.png]]`, `![alt](img.png)`) inline with image.nvim.
 - Find backlinks and unlinked mentions with `:NoteBacklinks`.
 - Rename a note and relink every `[[wikilink]]` to it with `:NoteRename`.
 - Create new notes from a template with `:NoteNew`.
@@ -22,6 +23,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Complete frontmatter `tags:` from the tags already used in the vault.
 - Turn a visual selection into a `[[wikilink]]` with `:NoteLink`.
 - Extract a heading section or selection into its own note with `:NoteExtract`.
+- Unfold a linked note back in with `:NoteUnfold` (the inverse of extraction).
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
@@ -32,6 +34,8 @@ An Obsidian replacement for Neovim, built one feature at a time.
   dependency [plenary.nvim](https://github.com/nvim-lua/plenary.nvim).
 - `git` on `$PATH` (file discovery). Outside a git repository the plugin falls
   back to a recursive `*.md` scan.
+- *Optional:* [image.nvim](https://github.com/3rd/image.nvim) plus ImageMagick
+  for inline image rendering (kitty graphics or sixel).
 
 ## Installation
 
@@ -285,6 +289,21 @@ title and `## See also`):
 ## See also
 ```
 
+### Unfolding
+
+`:NoteUnfold` is the inverse: with the cursor on a `[[link]]` it pulls the
+linked note back into the current file as a heading.
+
+- The heading takes the link's level (an extraction-style
+  `## [[Parent - Harmony|Harmony]]` becomes `## Harmony`); an inline link
+  becomes a subsection of its enclosing heading.
+- If the note follows the template shape, only its `{{content}}` region is
+  inserted — frontmatter, the `# title` and `## See also`/`## Reference` are
+  dropped; otherwise the whole body (minus frontmatter) is used.
+- Headings are re-levelled so they nest under the new heading.
+- The source note is deleted (moved back in), so unfolding undoes an
+  extraction. You stay in the original file.
+
 ## Rendering
 
 Inside vault notes, `[[wikilinks]]` are concealed so only the display text
@@ -312,6 +331,45 @@ skipped; bare `https://…` URLs use a small regex. Telescope previews
 Override the colour by setting `NoteManagerLink`, or disable with
 `render_links = false`.
 
+## Images
+
+Image embeds are drawn inline with [image.nvim](https://github.com/3rd/image.nvim)
+(kitty graphics). Both Obsidian embeds and standard Markdown images work:
+
+```
+![[diagram.png]]     ![[diagram.png|300]]     ![alt](diagram.png)
+```
+
+Give image.nvim note_manager's resolver so `![[…]]` resolves the Obsidian way
+(next to the note, then anywhere in the vault):
+
+```lua
+{
+  "3rd/image.nvim",
+  build = false,
+  opts = {
+    processor = "magick_cli",   -- requires ImageMagick on $PATH
+    integrations = {
+      markdown = {
+        resolve_image_path = function(doc, img, fallback)
+          return require("note-manager").image_resolve(doc, img, fallback)
+        end,
+      },
+    },
+  },
+}
+```
+
+- Only image extensions are resolved; note embeds like `![[Some Note]]` keep the
+  normal link rendering.
+- An Obsidian `|size` suffix (`![[img.png|300]]`) is stripped and ignored
+  (use image.nvim's `max_*` options for global sizing).
+- Following an image link (`:NoteOpenLink`, or your `<CR>`) opens it — rendered
+  by image.nvim when configured, otherwise via `vim.ui.open` — and never creates
+  a note.
+- The embed is concealed to its file name with the `NoteManagerImage` highlight;
+  disable with `render_images = false`.
+
 ## Configuration
 
 ```lua
@@ -337,6 +395,10 @@ require("note-manager").setup({
   date_format = "DD:MM:YYYY",              -- date format for {{date}}
   render_links = true,                     -- conceal [[links]] to their display text
   link_highlight = "NoteManagerLink",      -- highlight group for rendered links
+  render_images = true,                    -- render image embeds via image.nvim
+  image_extensions = { "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "tiff" },
+  image_highlight = "NoteManagerImage",    -- highlight group for image embeds
+  image_opener = nil,                      -- command/function to open images
   link_completion = true,                  -- complete names/aliases/headings in [[...]]
 
   -- Extra options merged into telescope's pickers.new({ ... }).
@@ -360,6 +422,8 @@ require("note-manager").setup({
 - `require("note-manager").rename(opts)` — rename a note and relink.
   `opts` may contain `new_name`, `path`, and `root`.
 - `require("note-manager").backlinks(opts)` — pick backlinks.
+- `require("note-manager").image_resolve(doc, img, fallback)` — the
+  `resolve_image_path` for image.nvim's markdown integration.
 - `require("note-manager").debug_metadata(path)` — show parsed
   frontmatter aliases/tags.
 

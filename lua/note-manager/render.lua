@@ -3,6 +3,7 @@
 -- Only vault notes are touched; the plugin does not change 'conceallevel'.
 local links = require("note-manager.links")
 local ts = require("note-manager.ts")
+local images = require("note-manager.images")
 
 local M = {}
 
@@ -63,6 +64,10 @@ end
 
 local function link_hl()
   return require("note-manager.config").get().link_highlight or "NoteManagerLink"
+end
+
+local function image_hl()
+  return require("note-manager.config").get().image_highlight or "NoteManagerImage"
 end
 
 local function set_hl(bufnr, row, start_col, end_col, hl)
@@ -145,6 +150,40 @@ local function render_wikilink(bufnr, link, hl)
   set_hl(bufnr, row, g.visible_start, g.visible_end, hl)
 end
 
+---Conceal an image embed (`![[img.png]]`) to just its file name, ignoring any
+---Obsidian `|size` display. image.nvim draws the actual image over it.
+local function render_image_embed(bufnr, link, hl)
+  local row = (link.lnum or 1) - 1
+  local start = math.max(0, link.start_col - 1) -- include the leading "!"
+  local visible_start = link.content_start or (link.start_col + 2)
+  local name = link.file_raw or link.file or ""
+  local visible_end = visible_start + #name
+
+  if visible_start > start then
+    pcall(vim.api.nvim_buf_set_extmark, bufnr, ns, row, start, {
+      end_col = visible_start,
+      conceal = "",
+      priority = 150,
+    })
+  end
+  if link.end_col > visible_end then
+    pcall(vim.api.nvim_buf_set_extmark, bufnr, ns, row, visible_end, {
+      end_col = link.end_col,
+      conceal = "",
+      priority = 150,
+    })
+  end
+  set_hl(bufnr, row, visible_start, visible_end, hl)
+end
+
+local function render_link(bufnr, link, hl)
+  if link.is_embed and images.is_image(link.file or "") then
+    render_image_embed(bufnr, link, image_hl())
+  else
+    render_wikilink(bufnr, link, hl)
+  end
+end
+
 ---Underline + colour `[text](url)` labels and bare URLs (regex fallback).
 local function annotate_md_links_regex(bufnr, row, line, hl)
   local occupied = {}
@@ -201,7 +240,7 @@ function M.annotate_regex(bufnr, lines, hl)
       if line:find("[[", 1, true) then
         for _, link in ipairs(links.links_in_line(line)) do
           link.lnum = i
-          render_wikilink(bufnr, link, hl)
+          render_link(bufnr, link, hl)
         end
       end
       if line:find("](", 1, true) or line:find("http", 1, true) then
@@ -237,7 +276,7 @@ local function annotate_ts(bufnr, lines, hl, data)
     end
   end
   for _, w in ipairs(wikilinks) do
-    render_wikilink(bufnr, w.link, hl)
+    render_link(bufnr, w.link, hl)
   end
 
   -- Standard markdown link labels.
@@ -343,6 +382,19 @@ local function setup_highlights()
   end
 
   vim.api.nvim_set_hl(0, group, def)
+
+  local img_group = image_hl()
+  if img_group ~= group then
+    local img_def = { default = true }
+    for _, name in ipairs({ "@markup.link", "Special" }) do
+      local hl = resolve_hl(name)
+      if hl and hl.fg then
+        img_def.fg = hl.fg
+        break
+      end
+    end
+    vim.api.nvim_set_hl(0, img_group, img_def)
+  end
 end
 
 local function schedule(bufnr)

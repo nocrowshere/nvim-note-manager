@@ -1,18 +1,12 @@
 -- Extract a heading section or a visual selection into its own note.
 local M = {}
 
-local function heading_info(line)
-  local hashes, text = line:match("^(#+)%s*(.-)%s*#*%s*$")
-  if not hashes then
-    return nil
-  end
-  return #hashes, text
-end
+local headings = require("note-manager.headings")
 
 ---Heading at or above `row` (1-based).
 local function heading_at_or_above(lines, row)
   for i = row, 1, -1 do
-    local level, text = heading_info(lines[i])
+    local level, text = headings.info(lines[i])
     if level then
       return i, level, text
     end
@@ -27,7 +21,7 @@ end
 local function section_range(lines, hrow, level)
   local last = hrow
   for i = hrow + 1, #lines do
-    local lvl = heading_info(lines[i])
+    local lvl = headings.info(lines[i])
     if lvl and lvl <= level then
       break
     end
@@ -76,9 +70,7 @@ function M.header(bufnr)
     local shift = level - 1
     local body = vim.list_slice(lines, s, e)
     for i, line in ipairs(body) do
-      body[i] = line:gsub("^(#+)%s", function(hashes)
-        return string.rep("#", math.max(1, #hashes - shift)) .. " "
-      end)
+      body[i] = headings.shift(line, -shift)
     end
     content = table.concat(body, "\n")
   end

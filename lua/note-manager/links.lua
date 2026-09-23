@@ -356,6 +356,18 @@ function M.follow_link(link, opts)
     return
   end
 
+  -- Images are opened, never resolved/created as notes.
+  local images = require("note-manager.images")
+  if images.is_image(link.file) then
+    local resolved = images.find(vim.api.nvim_buf_get_name(bufnr), link.file)
+    if resolved then
+      images.open(resolved)
+    else
+      vim.notify(("note_manager: image not found for [[%s]]"):format(link.file), vim.log.levels.WARN)
+    end
+    return
+  end
+
   local ctx = M.context(bufnr, opts.root)
   local index = require("note-manager.index")
   local candidates = index.resolve(ctx.index, link.file, ctx.current_dir)

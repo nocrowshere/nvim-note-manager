@@ -5,6 +5,11 @@ local M = {}
 
 M.config = require("note-manager.config")
 
+---`resolve_image_path` for image.nvim's markdown integration. Wire it up with:
+---  require("image").setup({ integrations = { markdown = {
+---    resolve_image_path = require("note-manager").image_resolve } } })
+M.image_resolve = require("note-manager.images").resolve
+
 ---Configure the plugin.
 ---@param opts table|nil
 ---@return table resolved options
@@ -99,6 +104,12 @@ function M.register_commands()
   vim.api.nvim_create_user_command("NoteExtract", function(cmd)
     require("note-manager").extract({ visual = (cmd.range or 0) >= 1 })
   end, { range = true, desc = "Extract a heading/selection into its own note" })
+
+  vim.api.nvim_create_user_command("NoteUnfold", function(cmd)
+    require("note-manager").unfold({
+      root = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", complete = "dir", desc = "Unfold the [[link]] under the cursor into this note" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -380,6 +391,15 @@ function M.extract(opts)
     return
   end
   return extract.header()
+end
+
+---Unfold the [[link]] under the cursor into the current file as a heading
+---section, applying the link's level to the inserted content. The linked note
+---is deleted (moved back in).
+---@param opts table|nil { root }
+function M.unfold(opts)
+  ensure_setup()
+  return require("note-manager.unfold").unfold(opts or {})
 end
 
 -- Register commands as soon as the module is required, so that a
