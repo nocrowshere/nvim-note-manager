@@ -90,11 +90,27 @@ function M.find_files(root, items, opts)
     }),
     sorter = conf.file_sorter(telescope_opts),
     previewer = conf.file_previewer(telescope_opts),
-    attach_mappings = function(prompt_bufnr)
+    attach_mappings = function(prompt_bufnr, map)
       actions.select_default:replace(select_in(default_mode))
       actions.select_horizontal:replace(select_in("split"))
       actions.select_vertical:replace(select_in("vsplit"))
-      actions.select_tab:replace(select_in("tab"))
+
+      -- <C-h> / <C-t> scroll the preview (C-h down, C-t up). This also
+      -- displaces telescope's default <C-t> "open in tab" mapping.
+      local function bind(lhs, action)
+        if map then
+          map("i", lhs, action)
+        else
+          vim.keymap.set("i", lhs, action, {
+            buffer = prompt_bufnr,
+            nowait = true,
+            silent = true,
+          })
+        end
+      end
+      bind("<C-h>", actions.preview_scrolling_down)
+      bind("<C-t>", actions.preview_scrolling_up)
+
       return true
     end,
   }):find()

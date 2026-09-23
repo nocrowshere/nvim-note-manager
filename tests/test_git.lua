@@ -47,9 +47,12 @@ T.test("detects the repository root", function()
 end)
 
 T.test("returns nil outside a repository", function()
-  local outside = root .. "/.tmp-tests/not-a-repo"
+  -- Use a location outside any repo (the project itself may be one).
+  local outside = vim.fn.tempname()
   vim.fn.mkdir(outside, "p")
-  T.falsy(git.root(outside))
+  local detected = git.root(outside)
+  vim.fn.delete(outside, "rf")
+  T.falsy(detected)
 end)
 
 T.test("lists tracked, modified and untracked markdown files", function()

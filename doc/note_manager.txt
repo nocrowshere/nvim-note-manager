@@ -54,10 +54,11 @@ select actions are wired to the plugin's 'open_in' setting:
     <CR>            Open the selected file ('open_in')
     <C-x>           Open in a horizontal split
     <C-v>           Open in a vertical split
-    <C-t>           Open in a new tab
+    <C-h>           Scroll the preview down
+    <C-t>           Scroll the preview up
     <Esc>           Close the picker
 
-Use telescope's own keys for preview scrolling, multi-select, etc.
+Use telescope's own keys for multi-select, etc.
 
 ==============================================================================
 5. CONFIGURATION                                    *note_manager-config*

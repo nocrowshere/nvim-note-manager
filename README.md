@@ -69,10 +69,11 @@ A few select actions are wired to the plugin's `open_in` behaviour:
 | `<CR>` | Open the selected file (mode from `open_in`) |
 | `<C-x>` | Open in a horizontal split |
 | `<C-v>` | Open in a vertical split |
-| `<C-t>` | Open in a new tab |
+| `<C-h>` | Scroll the preview down |
+| `<C-t>` | Scroll the preview up |
 | `<Esc>` | Close the picker |
 
-Use telescope's own keys for preview scrolling, multi-select, and so on.
+Use telescope's own keys for multi-select, and so on.
 
 ## How file discovery works
 

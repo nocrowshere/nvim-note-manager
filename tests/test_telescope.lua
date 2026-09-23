@@ -38,6 +38,8 @@ local function stub_telescope(captured)
     select_horizontal = action(),
     select_vertical = action(),
     select_tab = action(),
+    preview_scrolling_up = { __preview = "up" },
+    preview_scrolling_down = { __preview = "down" },
     close = function() end,
   }
   package.loaded["telescope.actions.state"] = {
@@ -81,4 +83,23 @@ T.test("telescope options are merged from config", function()
   T.eq(captured.opts.sorting_strategy, "ascending")
   T.eq(captured.opts.cwd, "/vault")
   require("note-manager.config").setup({})
+end)
+
+T.test("attach_mappings binds C-h/C-t to preview scrolling", function()
+  local captured = {}
+  stub_telescope(captured)
+  require("note-manager.telescope").find_files("/vault", {
+    { text = "a.md", display = "a.md", data = { path = "/vault/a.md" } },
+  }, {})
+
+  local bound = {}
+  local function fake_map(mode, lhs, rhs)
+    bound[mode .. ":" .. lhs] = rhs
+  end
+  local ok = captured.pconf.attach_mappings("bufnr", fake_map)
+  T.truthy(ok, "attach_mappings returns true")
+
+  local actions = require("telescope.actions")
+  T.truthy(bound["i:<C-h>"] == actions.preview_scrolling_down, "<C-h> -> preview down")
+  T.truthy(bound["i:<C-t>"] == actions.preview_scrolling_up, "<C-t> -> preview up")
 end)
