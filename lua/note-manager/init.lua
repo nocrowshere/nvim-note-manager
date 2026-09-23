@@ -63,6 +63,10 @@ function M.register_commands()
       target = (cmd.args ~= "" and cmd.args) or nil,
     })
   end, { nargs = "?", desc = "Open the [[wikilink]] under the cursor" })
+
+  vim.api.nvim_create_user_command("NoteLinks", function()
+    require("note-manager").pick_links()
+  end, { desc = "Pick a [[link]] from the current file (telescope)" })
 end
 
 ---Fuzzy-find markdown files in the current project.
@@ -80,6 +84,84 @@ end
 function M.open_link(opts)
   ensure_setup()
   return require("note-manager.links").follow(opts or {})
+end
+
+---Telescope picker of the [[wikilinks]] in the current file.
+---@param opts table|nil { telescope }
+function M.pick_links(opts)
+  ensure_setup()
+  opts = opts or {}
+
+  local links = require("note-manager.links")
+  local bufnr = vim.api.nvim_get_current_buf()
+  local entries = links.links_in_buffer(bufnr)
+  if #entries == 0 then
+    vim.notify("note_manager: no [[links]] in this file", vim.log.levels.WARN)
+    return
+  end
+
+  local ok, pickers = pcall(require, "telescope.pickers")
+  if not ok then
+    vim.notify("note_manager: telescope.nvim is required for :NoteLinks", vim.log.levels.ERROR)
+    return
+  end
+  local finders = require("telescope.finders")
+  local conf = require("telescope.config").values
+  local actions = require("telescope.actions")
+  local action_state = require("telescope.actions.state")
+
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  local ctx = links.context(bufnr, opts.root)
+  local index = require("note-manager.index")
+
+  -- Resolve each link so the preview shows the linked note, at its heading.
+  for _, link in ipairs(entries) do
+    link._preview_path = path
+    link._preview_lnum = link.lnum
+    if link.file == "" then
+      local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+      link._preview_lnum = links.target_line(lines, link) or link.lnum
+    else
+      local candidates = index.resolve(ctx.index, link.file, ctx.current_dir)
+      if #candidates == 1 then
+        link._preview_path = candidates[1]
+        local okf, lines = pcall(vim.fn.readfile, candidates[1])
+        link._preview_lnum = okf and links.target_line(lines, link) or nil
+      end
+    end
+  end
+
+  local telescope_opts = opts.telescope or {}
+  local sorter = (conf.generic_sorter or conf.file_sorter)(telescope_opts)
+
+  pickers.new(telescope_opts, {
+    prompt_title = "Links in " .. vim.fn.fnamemodify(path, ":t"),
+    finder = finders.new_table({
+      results = entries,
+      entry_maker = function(link)
+        return {
+          value = link,
+          link = link,
+          ordinal = (link.file or "") .. " " .. (link.display or "") .. " " .. (link.body_raw or ""),
+          display = string.format("%4d  %s", link.lnum, links.link_text(link)),
+          path = link._preview_path,
+          lnum = link._preview_lnum,
+        }
+      end,
+    }),
+    sorter = sorter,
+    previewer = conf.grep_previewer(telescope_opts),
+    attach_mappings = function(prompt_bufnr)
+      actions.select_default:replace(function()
+        local entry = action_state.get_selected_entry()
+        actions.close(prompt_bufnr)
+        if entry and entry.link then
+          links.follow_link(entry.link, { bufnr = bufnr, root = opts.root })
+        end
+      end)
+      return true
+    end,
+  }):find()
 end
 
 -- Register commands as soon as the module is required, so that a

@@ -2,6 +2,15 @@ local T = _G.NMTEST
 local links = require("note-manager.links")
 local index = require("note-manager.index")
 
+local function cleanup_dir(dir)
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(b) and vim.api.nvim_buf_get_name(b):find(dir, 1, true) then
+      pcall(vim.api.nvim_buf_delete, b, { force = true })
+    end
+  end
+  vim.fn.delete(dir, "rf")
+end
+
 T.test("extracts wikilinks with display text", function()
   local ls = links.links_in_line("see [[Note]] and [[Other|Display]] here")
   T.eq(#ls, 2)
@@ -87,7 +96,7 @@ T.test("follows a link to another note", function()
   links.follow({ root = dir })
 
   T.eq(vim.api.nvim_buf_get_name(0), dir .. "/Alpha.md")
-  vim.fn.delete(dir, "rf")
+  cleanup_dir(dir)
 end)
 
 T.test("following [[Alpha#Intro]] opens the note at the heading", function()
@@ -102,7 +111,7 @@ T.test("following [[Alpha#Intro]] opens the note at the heading", function()
 
   T.eq(vim.api.nvim_buf_get_name(0), dir .. "/Alpha.md")
   T.eq(vim.api.nvim_win_get_cursor(0)[1], 3)
-  vim.fn.delete(dir, "rf")
+  cleanup_dir(dir)
 end)
 
 T.test("computes visible geometry for link forms", function()
@@ -252,5 +261,22 @@ T.test("regex fallback renders links and skips fenced code", function()
   end
   T.truthy(vim.tbl_contains(rows, 0), "link outside code rendered")
   T.falsy(vim.tbl_contains(rows, 2), "no render inside fenced code")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+T.test("lists links in a buffer with line numbers", function()
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+    "first [[Alpha]] here",
+    "then [[Beta|Shown]] and [[Gamma#Intro]]",
+  })
+  local list = links.links_in_buffer(buf)
+  T.eq(#list, 3)
+  T.eq(list[1].file, "Alpha")
+  T.eq(list[1].lnum, 1)
+  T.eq(list[2].file, "Beta")
+  T.eq(list[2].lnum, 2)
+  T.eq(links.link_text(list[2]), "Shown")
+  T.eq(links.link_text(list[3]), "Gamma#Intro")
   vim.api.nvim_buf_delete(buf, { force = true })
 end)

@@ -62,8 +62,10 @@ in a module-only install.
 ## Usage
 
 Run `:NoteFind`. Run `:NoteOpenLink` to follow the `[[wikilink]]` under the
-cursor. Run `:NoteMetadata` on a note to print the frontmatter aliases/tags the
-plugin parsed (handy when a `#tag` search surprises you).
+cursor, or `:NoteLinks` to pick a link from the current file with telescope
+(previewing the linked note at its heading).
+Run `:NoteMetadata` on a note to print the frontmatter aliases/tags the plugin
+parsed (handy when a `#tag` search surprises you).
 
 ### Keymaps
 
@@ -155,6 +157,7 @@ Suggested mapping:
 
 ```lua
 vim.keymap.set("n", "<leader>nl", "<cmd>NoteOpenLink<cr>", { desc = "Open link" })
+vim.keymap.set("n", "<leader>nL", "<cmd>NoteLinks<cr>", { desc = "Pick a link" })
 ```
 
 ## Rendering

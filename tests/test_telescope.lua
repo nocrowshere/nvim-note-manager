@@ -35,6 +35,12 @@ local function stub_telescope(captured)
       file_previewer = function()
         return { __previewer = true }
       end,
+      generic_sorter = function()
+        return { __generic_sorter = true }
+      end,
+      grep_previewer = function()
+        return { __grep_previewer = true }
+      end,
     },
   }
   local function action()
@@ -200,4 +206,51 @@ T.test("sorter filters by #tag via filter_function and disables discard", functi
 
   local other = { ordinal = "b.md", tags = { "work" } }
   T.eq((filter("#music", other)), -1, "unrelated tag filters out")
+end)
+
+T.test("pick_links builds a picker from the current buffer's links", function()
+  local captured = {}
+  stub_telescope(captured)
+
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "see [[Alpha]] and [[Beta|Shown]]" })
+  vim.api.nvim_set_current_buf(buf)
+
+  require("note-manager").pick_links()
+
+  T.truthy(captured.table, "finder table created")
+  T.eq(#captured.table.results, 2)
+
+  local entry = captured.table.entry_maker(captured.table.results[2])
+  T.eq(entry.link.file, "Beta")
+  T.eq(entry.lnum, 1)
+  T.eq(entry.display, "   1  Shown")
+  T.truthy(captured.found, "picker.find() called")
+
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+T.test("pick_links previews the resolved target file", function()
+  local captured = {}
+  stub_telescope(captured)
+
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ "[[Alpha#Intro]]" }, dir .. "/Index.md")
+  vim.fn.writefile({ "# Alpha", "## Intro", "body" }, dir .. "/Alpha.md")
+  vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/Index.md"))
+
+  require("note-manager").pick_links({ root = dir })
+
+  local entry = captured.table.entry_maker(captured.table.results[1])
+  T.eq(entry.path, dir .. "/Alpha.md", "previews the linked file")
+  T.eq(entry.lnum, 2, "positioned at the heading")
+  T.eq(entry.display, "   1  Alpha#Intro")
+
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(b) and vim.api.nvim_buf_get_name(b):find(dir, 1, true) then
+      pcall(vim.api.nvim_buf_delete, b, { force = true })
+    end
+  end
+  vim.fn.delete(dir, "rf")
 end)

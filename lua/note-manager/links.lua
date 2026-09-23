@@ -165,6 +165,26 @@ function M.find_heading(lines, heading)
   return found
 end
 
+---Find the heading (or block) line for a link within `lines`.
+---@param lines string[]
+---@param link table
+---@return integer|nil 1-based line number
+function M.target_line(lines, link)
+  if link.block and link.block ~= "" then
+    local pat = "%^" .. vim.pesc(link.block)
+    for i, line in ipairs(lines) do
+      if line:find(pat) then
+        return i
+      end
+    end
+    return nil
+  end
+  if link.heading and link.heading ~= "" then
+    return M.find_heading(lines, link.heading)
+  end
+  return nil
+end
+
 ---Jump to a link's heading/block within `bufnr` (current buffer when 0/nil).
 ---@param bufnr integer|nil
 ---@param link table
@@ -174,20 +194,7 @@ function M.jump(bufnr, link)
   end
   bufnr = (bufnr == nil or bufnr == 0) and vim.api.nvim_get_current_buf() or bufnr
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-
-  local lnum
-  if link.block and link.block ~= "" then
-    local pat = "%^" .. vim.pesc(link.block)
-    for i, line in ipairs(lines) do
-      if line:find(pat) then
-        lnum = i
-        break
-      end
-    end
-  elseif link.heading and link.heading ~= "" then
-    lnum = M.find_heading(lines, link.heading)
-  end
-
+  local lnum = M.target_line(lines, link)
   if lnum then
     vim.api.nvim_win_set_cursor(vim.api.nvim_get_current_win(), { lnum, 0 })
     pcall(vim.cmd, "normal! zz")
@@ -305,12 +312,80 @@ function M.create_note(target, root)
   return nil
 end
 
+---Build a resolution context (vault index + current dir) for a buffer.
+---@param bufnr integer|nil
+---@param root string|nil
+---@return table { root, index, current_dir, path }
+function M.context(bufnr, root)
+  local index = require("note-manager.index")
+  bufnr = bufnr or vim.api.nvim_get_current_buf()
+  local path = vim.api.nvim_buf_get_name(bufnr)
+
+  if not root then
+    local git = require("note-manager.git")
+    if path ~= "" then
+      local dir = vim.fn.fnamemodify(path, ":h")
+      root = git.root(dir) or dir
+    else
+      root = git.root() or vim.fn.getcwd()
+    end
+  end
+
+  local _, items = require("note-manager.sources.files").get({ root = root })
+  local current_dir
+  local rel = vault_relative(path, root)
+  if rel then
+    current_dir = rel:match("^(.*)/[^/]*$") or ""
+  end
+  return {
+    root = root,
+    index = index.build(items),
+    current_dir = current_dir,
+    path = path,
+  }
+end
+
+---Follow an already-parsed link (from link_at_cursor / links_in_buffer).
+---@param link table
+---@param opts table|nil { root, bufnr, create_missing }
+function M.follow_link(link, opts)
+  opts = opts or {}
+  local config = require("note-manager.config").get()
+  local bufnr = opts.bufnr or vim.api.nvim_get_current_buf()
+
+  -- Heading/block within the current file.
+  if link.file == "" then
+    M.jump(bufnr, link)
+    return
+  end
+
+  local ctx = M.context(bufnr, opts.root)
+  local index = require("note-manager.index")
+  local candidates = index.resolve(ctx.index, link.file, ctx.current_dir)
+  if #candidates == 0 then
+    if opts.create_missing or config.create_missing then
+      M.create_note(link.file, ctx.root)
+    else
+      vim.notify(("note_manager: no note found for [[%s]]"):format(link.file), vim.log.levels.WARN)
+    end
+    return
+  end
+
+  if #candidates == 1 then
+    M.open(candidates[1], link)
+    return
+  end
+
+  pick(candidates, ctx.root, function(path)
+    M.disambiguate(bufnr, link, path, ctx.root)
+    M.open(path, link)
+  end)
+end
+
 ---Follow a wikilink: the one under the cursor, or `opts.target` directly.
 ---@param opts table|nil { target, root, bufnr, create_missing }
 function M.follow(opts)
   opts = opts or {}
-  local config = require("note-manager.config").get()
-  local index = require("note-manager.index")
   local bufnr = opts.bufnr or vim.api.nvim_get_current_buf()
 
   local link
@@ -325,52 +400,36 @@ function M.follow(opts)
     return
   end
 
-  -- Heading/block within the current file.
-  if link.file == "" then
-    M.jump(bufnr, link)
-    return
-  end
+  return M.follow_link(link, opts)
+end
 
-  local current_path = vim.api.nvim_buf_get_name(bufnr)
-  local root = opts.root
-  if not root then
-    local git = require("note-manager.git")
-    if current_path ~= "" then
-      local dir = vim.fn.fnamemodify(current_path, ":h")
-      root = git.root(dir) or dir
-    else
-      root = git.root() or vim.fn.getcwd()
+---A display string for a link: its display text, or the target as written.
+---@param link table
+---@return string
+function M.link_text(link)
+  if link.display and link.display ~= "" then
+    return link.display
+  end
+  return link.body_raw or link.file_raw or link.file or link.raw or ""
+end
+
+---All wikilinks in a buffer, each with `lnum`/`col`.
+---@param bufnr integer|nil
+---@return table[]
+function M.links_in_buffer(bufnr)
+  bufnr = bufnr or vim.api.nvim_get_current_buf()
+  local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+  local out = {}
+  for i, line in ipairs(lines) do
+    if line:find("[[", 1, true) then
+      for _, link in ipairs(M.links_in_line(line)) do
+        link.lnum = i
+        link.col = link.start_col
+        out[#out + 1] = link
+      end
     end
   end
-
-  local _, items = require("note-manager.sources.files").get({ root = root })
-  local idx = index.build(items)
-
-  local current_dir
-  local rel = vault_relative(current_path, root)
-  if rel then
-    current_dir = rel:match("^(.*)/[^/]*$") or ""
-  end
-
-  local candidates = index.resolve(idx, link.file, current_dir)
-  if #candidates == 0 then
-    if opts.create_missing or config.create_missing then
-      M.create_note(link.file, root)
-    else
-      vim.notify(("note_manager: no note found for [[%s]]"):format(link.file), vim.log.levels.WARN)
-    end
-    return
-  end
-
-  if #candidates == 1 then
-    M.open(candidates[1], link)
-    return
-  end
-
-  pick(candidates, root, function(path)
-    M.disambiguate(bufnr, link, path, root)
-    M.open(path, link)
-  end)
+  return out
 end
 
 return M

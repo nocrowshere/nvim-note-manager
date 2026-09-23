@@ -59,6 +59,12 @@ available; alternatively put the whole repository on 'runtimepath'.
     Open the [[wikilink]] under the cursor. With an argument, resolve that
     name/alias directly, e.g. `:NoteOpenLink My Note`.
 
+:NoteLinks                                                     *:NoteLinks*
+
+    Telescope picker of the [[wikilinks]] in the current file. The preview
+    shows the linked note positioned at the link's heading/block. Selecting an
+    entry follows it (opens the target).
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 
