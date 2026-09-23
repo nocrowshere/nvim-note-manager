@@ -18,6 +18,7 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Find backlinks and unlinked mentions with `:NoteBacklinks`.
 - Rename a note and relink every `[[wikilink]]` to it with `:NoteRename`.
 - Create new notes from a template with `:NoteNew`.
+- Complete `[[links]]` (names, aliases, headings) as you type.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
@@ -210,6 +211,22 @@ filled: `{{title}}`, `{{date}}`, `{{date:FMT}}`, and the Templater forms
 ignored. Following a missing `[[link]]` creates the note too (see
 `create_missing`).
 
+### Completion
+
+Typing inside `[[…]]` completes note names and frontmatter **aliases** (and the
+target note's **headings** after `#`), drawn from the vault index. It uses
+Neovim's built-in completion, so it pops up automatically as you type and
+`<C-x><C-o>` works too. nvim-cmp users get the same data from the
+`note_manager` source:
+
+```lua
+require("cmp").register_source("note_manager",
+  require("note-manager.cmp").new())
+```
+
+`]]` is left to you (nvim-autopairs already closes `[[`). Disable with
+`link_completion = false`.
+
 ## Rendering
 
 Inside vault notes, `[[wikilinks]]` are concealed so only the display text
@@ -260,6 +277,7 @@ require("note-manager").setup({
   date_format = "DD:MM:YYYY",              -- date format for {{date}}
   render_links = true,                     -- conceal [[links]] to their display text
   link_highlight = "NoteManagerLink",      -- highlight group for rendered links
+  link_completion = true,                  -- complete names/aliases/headings in [[...]]
 
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {

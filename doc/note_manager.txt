@@ -16,6 +16,7 @@ CONTENTS                                                  *note_manager-contents
  11. Cache ............................... |note_manager-cache|
  12. Rename .............................. |note_manager-rename|
  13. New notes ........................... |note_manager-new|
+ 14. Completion .......................... |note_manager-completion|
 
 ==============================================================================
 1. INTRODUCTION                                        *note_manager-intro*
@@ -131,6 +132,7 @@ Use telescope's own keys for multi-select, etc.
       date_format = "DD:MM:YYYY",
       render_links = true,
       link_highlight = "NoteManagerLink",
+      link_completion = true,
       telescope = {},                        -- merged into pickers.new({})
     })
 <
@@ -251,5 +253,19 @@ date of creation are filled — `{{title}}`, `{{date}}`, `{{date:FMT}}`, and the
 Templater forms `tp.file.creation_date("FMT")` and `tR += \`${title}\``; other
 template JavaScript is ignored. Following a missing [[link]] creates the note
 too when 'create_missing' is set.
+
+==============================================================================
+14. COMPLETION                                 *note_manager-completion*
+
+Typing inside `[[...]]` completes note names and frontmatter aliases, and the
+target note's headings after `#`. It uses Neovim's built-in completion (an
+'omnifunc', so <C-x><C-o> works) and pops up automatically as you type.
+
+For nvim-cmp, register the source: >
+
+    require("cmp").register_source("note_manager",
+      require("note-manager.cmp").new())
+<
+The trailing `]]` is left to you. Disable with 'link_completion'.
 
 vim:tw=78:ts=8:ft=help:norl:

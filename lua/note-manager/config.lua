@@ -38,6 +38,8 @@ M.defaults = {
   render_links = true,
   -- Highlight group used for the rendered link text.
   link_highlight = "NoteManagerLink",
+  -- Complete note names/aliases/headings inside [[...]] (built-in + nvim-cmp).
+  link_completion = true,
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {},
 }

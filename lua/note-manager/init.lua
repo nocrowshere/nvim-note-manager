@@ -12,6 +12,8 @@ function M.setup(opts)
   local config = M.config.setup(opts)
   require("note-manager.render").setup()
   require("note-manager.render").refresh()
+  require("note-manager.complete").setup()
+  require("note-manager.cmp").register()
   M._did_setup = true
   return config
 end
@@ -277,6 +279,7 @@ function M.cache_clear(opts)
     root = require("note-manager.git").root() or vim.fn.getcwd()
   end
   require("note-manager.cache").clear(root)
+  require("note-manager.complete").invalidate()
   vim.notify("note_manager: vault cache cleared")
 end
 
@@ -342,5 +345,7 @@ end
 -- still gets :NoteFind without plugin/ being on 'runtimepath'.
 M.register_commands()
 require("note-manager.render").setup()
+require("note-manager.complete").setup()
+require("note-manager.cmp").register()
 
 return M

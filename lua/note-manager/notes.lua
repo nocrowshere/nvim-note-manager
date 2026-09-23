@@ -72,6 +72,7 @@ function M.create(opts)
   if opts.open ~= false then
     vim.cmd("edit " .. vim.fn.fnameescape(path))
   end
+  require("note-manager.complete").invalidate()
   vim.notify(("note_manager: created %s"):format(vim.fn.fnamemodify(path, ":.")))
   return path
 end
