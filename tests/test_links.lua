@@ -280,3 +280,21 @@ T.test("lists links in a buffer with line numbers", function()
   T.eq(links.link_text(list[3]), "Gamma#Intro")
   vim.api.nvim_buf_delete(buf, { force = true })
 end)
+
+T.test("collects code ranges from a string", function()
+  local ts = require("note-manager.ts")
+  local content = "see [Form](https://x) and `[code](https://y)` here\n\n```\n[[B]]\n```\n"
+  local data = ts.collect_string(content)
+  T.truthy(data, "collected")
+  local inline, fence = false, false
+  for _, r in ipairs(data.code) do
+    if r.sr == 0 then
+      inline = true
+    end
+    if r.sr == 2 then
+      fence = true
+    end
+  end
+  T.truthy(inline, "inline code range found")
+  T.truthy(fence, "fenced code range found")
+end)

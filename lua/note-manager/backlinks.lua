@@ -1,8 +1,20 @@
 -- Backlinks: notes that reference the current note, either with a [[wikilink]]
 -- or as an unlinked mention of its name/alias.
-local links = require("note-manager.links")
+--
+-- File contents are cached (keyed by path + mtime + size) and code spans/blocks
+-- are detected with treesitter so links/mentions inside code are skipped.
+local links_mod = require("note-manager.links")
+local ts = require("note-manager.ts")
 
 local M = {}
+
+-- path -> { mtime, size, lines, links, code }
+local cache = {}
+
+---Drop the parse cache.
+function M.clear()
+  cache = {}
+end
 
 local function stem(path)
   return (path:gsub("%.[^%.]+$", ""))
@@ -57,13 +69,78 @@ local function find_mentions(line, names, spans)
         local after = e < #lower and lower:sub(e + 1, e + 1) or ""
         local boundary = not before:match("[%w_]") and not after:match("[%w_]")
         if boundary and not in_span(s) then
-          found[#found + 1] = s
+          found[#found + 1] = s - 1 -- 0-based
         end
         init = e + 1
       end
     end
   end
   return found
+end
+
+local function point_in(r, row, col)
+  if row < r.sr or row > r.er then
+    return false
+  end
+  if row == r.sr and col < r.sc then
+    return false
+  end
+  if row == r.er and col >= r.ec then
+    return false
+  end
+  return true
+end
+
+local function point_in_any(ranges, row, col)
+  for _, r in ipairs(ranges or {}) do
+    if point_in(r, row, col) then
+      return true
+    end
+  end
+  return false
+end
+
+---Load (and cache) a file's lines, wikilink targets and code ranges.
+local function load(path)
+  local mtime = vim.fn.getftime(path)
+  local size = vim.fn.getfsize(path)
+  if not mtime or mtime < 0 then
+    return nil
+  end
+
+  local cached = cache[path]
+  if cached and cached.mtime == mtime and cached.size == size then
+    return cached
+  end
+
+  local ok, lines = pcall(vim.fn.readfile, path)
+  if not ok then
+    return nil
+  end
+
+  local link_list = {}
+  for i, line in ipairs(lines) do
+    if line:find("[[", 1, true) then
+      for _, link in ipairs(links_mod.links_in_line(line)) do
+        link_list[#link_list + 1] = {
+          lnum = i,
+          file = link.file,
+          start = link.start_col,
+          end_col = link.end_col,
+        }
+      end
+    end
+  end
+
+  local code = {}
+  local data = ts.collect_string(table.concat(lines, "\n"))
+  if data then
+    code = data.code
+  end
+
+  cached = { mtime = mtime, size = size, lines = lines, links = link_list, code = code }
+  cache[path] = cached
+  return cached
 end
 
 ---Find backlinks/mentions for the buffer's note.
@@ -76,7 +153,7 @@ function M.find(bufnr, opts)
   bufnr = bufnr or vim.api.nvim_get_current_buf()
 
   local index = require("note-manager.index")
-  local ctx = links.context(bufnr, opts.root)
+  local ctx = links_mod.context(bufnr, opts.root)
   local current_path = ctx.path
   if current_path == "" then
     return {}, ctx.root
@@ -98,66 +175,102 @@ function M.find(bufnr, opts)
   end
   local names = note_names(current_rel, aliases)
 
-  local entries = {}
+  local refs_by_file = {}
   for _, item in ipairs(ctx.items) do
     if item.data.path ~= current_path then
-      local ok, lines = pcall(vim.fn.readfile, item.data.path)
-      if ok then
+      local data = load(item.data.path)
+      if data then
         local dir = item.data.rel:match("^(.*)/[^/]*$") or ""
-        local in_fence = false
-        for i, line in ipairs(lines) do
-          local fence = line:match("^%s*([`~][`~][`~]+)")
-          if fence then
-            in_fence = not in_fence
-          elseif not in_fence then
-            local kind
-            local parsed = line:find("[[", 1, true) and links.links_in_line(line) or {}
+        local kinds = {}
 
-            for _, link in ipairs(parsed) do
-              local candidates = index.resolve(ctx.index, link.file, dir)
-              for _, candidate in ipairs(candidates) do
-                if candidate == current_path then
-                  kind = "link"
-                  break
-                end
-              end
-              if kind then
+        -- Real links first.
+        for _, link in ipairs(data.links) do
+          if not point_in_any(data.code, link.lnum - 1, link.start) then
+            local candidates = index.resolve(ctx.index, link.file, dir)
+            for _, candidate in ipairs(candidates) do
+              if candidate == current_path then
+                kinds[link.lnum] = "link"
                 break
               end
             end
+          end
+        end
 
-            if not kind and #names > 0 then
+        -- Unlinked mentions (only on lines without a matching link).
+        if #names > 0 then
+          for i, line in ipairs(data.lines) do
+            if not kinds[i] then
               local spans = {}
-              for _, link in ipairs(parsed) do
-                spans[#spans + 1] = { s = link.start_col + 1, e = link.end_col }
+              for _, link in ipairs(data.links) do
+                if link.lnum == i then
+                  spans[#spans + 1] = { s = link.start + 1, e = link.end_col }
+                end
               end
-              if #find_mentions(line, names, spans) > 0 then
-                kind = "mention"
+              for _, pos in ipairs(find_mentions(line, names, spans)) do
+                if not point_in_any(data.code, i - 1, pos) then
+                  kinds[i] = "mention"
+                  break
+                end
               end
-            end
-
-            if kind then
-              entries[#entries + 1] = {
-                path = item.data.path,
-                rel = item.data.rel,
-                lnum = i,
-                text = line,
-                kind = kind,
-              }
             end
           end
+        end
+
+        for lnum, kind in pairs(kinds) do
+          local group = refs_by_file[item.data.path]
+          if not group then
+            group = { path = item.data.path, rel = item.data.rel, refs = {} }
+            refs_by_file[item.data.path] = group
+          end
+          group.refs[#group.refs + 1] = { lnum = lnum, kind = kind, text = data.lines[lnum] }
         end
       end
     end
   end
 
-  table.sort(entries, function(a, b)
+  -- One entry per source file (no repetition), preferring a real link as the
+  -- representative reference.
+  local grouped = {}
+  for _, group in pairs(refs_by_file) do
+    table.sort(group.refs, function(a, b)
+      if a.kind ~= b.kind then
+        return a.kind == "link"
+      end
+      return a.lnum < b.lnum
+    end)
+
+    local rep = group.refs[1]
+    local texts, link_count = {}, 0
+    for _, ref in ipairs(group.refs) do
+      texts[#texts + 1] = ref.text
+      if ref.kind == "link" then
+        link_count = link_count + 1
+      end
+    end
+
+    grouped[#grouped + 1] = {
+      path = group.path,
+      rel = group.rel,
+      lnum = rep.lnum,
+      text = rep.text,
+      kind = rep.kind,
+      count = #group.refs,
+      link_count = link_count,
+      search = group.rel .. " " .. table.concat(texts, " "),
+    }
+  end
+
+  -- Real links take priority over mentions.
+  table.sort(grouped, function(a, b)
+    if a.kind ~= b.kind then
+      return a.kind == "link"
+    end
     if a.rel ~= b.rel then
       return a.rel < b.rel
     end
     return a.lnum < b.lnum
   end)
-  return entries, ctx.root
+  return grouped, ctx.root
 end
 
 return M

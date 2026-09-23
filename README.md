@@ -167,9 +167,11 @@ vim.keymap.set("n", "<leader>nB", "<cmd>NoteBacklinks<cr>", { desc = "Backlinks"
 
 `:NoteBacklinks` lists notes that reference the current note — both real
 `[[links]]` (resolved by name, path or alias) and plain-text **mentions** of the
-note's name/aliases. Each row shows `source:line  [link|mention]  <context>`;
-the preview shows the source note at that line, and Enter opens it there.
-Occurrences in fenced code are ignored.
+note's name/aliases. Real links are listed first, and each file appears once
+(with a `(+N more)` count when it references the note on several lines). Each
+row shows `source:line  [link|mention]  <context>`; the preview shows the source
+note at that line, and Enter opens it there. Occurrences inside code (fences and
+inline spans) are ignored, and file scans are cached (keyed by mtime/size).
 
 ## Rendering
 
@@ -193,8 +195,10 @@ vim.opt.concealcursor = "n"   -- reveal the raw link while inserting
 Rendering only applies to notes inside the vault/git project, skipping fenced
 code. Standard-link detection is treesitter-powered (falling back to a regex
 when no markdown parser is available), so links inside code spans/fences are
-skipped; bare `https://…` URLs use a small regex. Override the colour by
-setting `NoteManagerLink`, or disable with `render_links = false`.
+skipped; bare `https://…` URLs use a small regex. Telescope previews
+(`:NoteFind`, `:NoteLinks`, `:NoteBacklinks`) render links the same way.
+Override the colour by setting `NoteManagerLink`, or disable with
+`render_links = false`.
 
 ## Configuration
 

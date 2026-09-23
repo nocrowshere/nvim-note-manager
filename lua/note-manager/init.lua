@@ -154,7 +154,8 @@ function M.pick_links(opts)
       end,
     }),
     sorter = sorter,
-    previewer = conf.grep_previewer(telescope_opts),
+    previewer = require("note-manager.preview").note_previewer(telescope_opts)
+      or conf.grep_previewer(telescope_opts),
     attach_mappings = function(prompt_bufnr)
       actions.select_default:replace(function()
         local entry = action_state.get_selected_entry()
@@ -217,18 +218,27 @@ function M.backlinks(opts)
     finder = finders.new_table({
       results = entries,
       entry_maker = function(e)
+        local suffix = e.count > 1 and string.format("  (+%d more)", e.count - 1) or ""
         return {
           value = e,
           entry = e,
-          ordinal = e.rel .. " " .. e.text,
-          display = string.format("%s:%d  [%s]  %s", e.rel, e.lnum, e.kind, vim.trim(e.text)),
+          ordinal = e.search or (e.rel .. " " .. e.text),
+          display = string.format(
+            "%s:%d  [%s]  %s%s",
+            e.rel,
+            e.lnum,
+            e.kind,
+            vim.trim(e.text),
+            suffix
+          ),
           path = e.path,
           lnum = e.lnum,
         }
       end,
     }),
     sorter = sorter,
-    previewer = conf.grep_previewer(telescope_opts),
+    previewer = require("note-manager.preview").note_previewer(telescope_opts)
+      or conf.grep_previewer(telescope_opts),
     attach_mappings = function(prompt_bufnr)
       actions.select_default:replace(function()
         local sel = action_state.get_selected_entry()

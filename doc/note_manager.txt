@@ -190,8 +190,10 @@ colour, or set 'render_links' to false to disable.
 
 |:NoteBacklinks| lists the notes that reference the current note: real
 [[links]] (resolved by name, vault path or frontmatter alias) and plain-text
-mentions of the note's name/aliases. Each row is
-`source:line  [link|mention]  <context>`; the preview shows the source note at
-that line and Enter opens it there. Occurrences inside fenced code are ignored.
+mentions of the note's name/aliases. Real links are listed before mentions, and
+each file appears once (with a `(+N more)` count when it references the note on
+several lines). Each row is `source:line  [link|mention]  <context>`; the
+preview shows the source note at that line and Enter opens it there. Occurrences
+inside code (fences and inline spans) are ignored, and file scans are cached.
 
 vim:tw=78:ts=8:ft=help:norl:

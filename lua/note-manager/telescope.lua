@@ -152,7 +152,8 @@ function M.find_files(root, items, opts)
       end,
     }),
     sorter = base_sorter,
-    previewer = conf.file_previewer(telescope_opts),
+    previewer = require("note-manager.preview").note_previewer(telescope_opts)
+      or conf.file_previewer(telescope_opts),
     attach_mappings = function(prompt_bufnr, map)
       actions.select_default:replace(select_in(default_mode))
       actions.select_horizontal:replace(select_in("split"))
