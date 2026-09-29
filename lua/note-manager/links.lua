@@ -197,7 +197,7 @@ function M.jump(bufnr, link)
     local lnum = M.target_line(lines, link)
     if lnum then
         vim.api.nvim_win_set_cursor(vim.api.nvim_get_current_win(), { lnum, 0 })
-        pcall(vim.cmd, 'normal! `"zz')
+        pcall(vim.cmd, "normal! zz")
     end
 end
 
@@ -249,12 +249,16 @@ local function open_file(path, config)
     end
 end
 
----Open a resolved file, then jump to any heading/block in the link.
+---Open a resolved file, then jump to any heading/block in the link. Plain
+---opens land back at the last position you were browsing (`"` mark).
 function M.open(path, link)
     local config = require("note-manager.config").get()
     open_file(path, config)
-    M.jump(0, link)
-    pcall(vim.cmd, "normal! zz")
+    if link and (link.heading or link.block) then
+        M.jump(0, link)
+    else
+        pcall(vim.cmd, 'normal! `"zz')
+    end
 end
 
 local function pick(candidates, root, on_choose)

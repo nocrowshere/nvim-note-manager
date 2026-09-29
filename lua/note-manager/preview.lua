@@ -21,6 +21,9 @@ function M.note_previewer(opts)
       return entry.path or ""
     end,
     define_preview = function(self, entry)
+      if not self.state then
+        return
+      end
       local path = entry.path
       if not path or path == "" then
         return
@@ -47,6 +50,9 @@ function M.note_previewer(opts)
       })
     end,
     teardown = function(self)
+      if not self.state then
+        return
+      end
       local render = require("note-manager.render")
       if self.state.bufnr and vim.api.nvim_buf_is_valid(self.state.bufnr) then
         pcall(vim.api.nvim_buf_clear_namespace, self.state.bufnr, render.namespace(), 0, -1)
