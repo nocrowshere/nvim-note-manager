@@ -369,3 +369,19 @@ T.test("recent picker lists frecency-ranked notes", function()
 
   vim.fn.delete(dir, "rf")
 end)
+
+T.test("find_files hides Archive/ and relic notes", function()
+  local captured = {}
+  stub_telescope(captured)
+  require("note-manager.telescope").find_files("/vault", {
+    { text = "keep.md", display = "keep.md", data = { path = "/vault/keep.md", rel = "keep.md", tags = {} } },
+    { text = "old.md", display = "old.md", data = { path = "/vault/old.md", rel = "old.md", tags = { "relic" } } },
+    { text = "arch.md", display = "arch.md", data = { path = "/vault/Archive/arch.md", rel = "Archive/arch.md", tags = {} } },
+  }, {})
+
+  local rels = {}
+  for _, r in ipairs(captured.table.results) do
+    rels[#rels + 1] = r.rel
+  end
+  T.eq(rels, { "keep.md" }, "relic and Archive/ are hidden")
+end)

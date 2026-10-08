@@ -26,6 +26,10 @@ M.defaults = {
   show_aliases = true,
   -- Also match the display text of [[Target|Display]] links (link aliases).
   search_link_aliases = true,
+  -- Notes hidden from :NoteFind and link completion, by top-level folder...
+  search_hide_dirs = { "Archive" },
+  -- ...or by tag ("relic" = archived / no longer interested).
+  search_hide_tags = { "relic" },
   -- Extension appended when creating notes from links (creation is future work).
   link_extension = ".md",
   -- Create a note when following a link to a missing target.

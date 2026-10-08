@@ -162,3 +162,23 @@ T.test("defers to cmp only when note_manager is an active source", function()
 
   package.loaded["cmp"] = nil
 end)
+
+T.test("hides Archive/ and relic notes from completion", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ "# Keep" }, dir .. "/Keep.md")
+  vim.fn.writefile({ "---", "tags:", "  - relic", "---", "# Old" }, dir .. "/Old.md")
+  vim.fn.mkdir(dir .. "/Archive", "p")
+  vim.fn.writefile({ "# Arch" }, dir .. "/Archive/Arch.md")
+  complete.invalidate()
+
+  local words = {}
+  for _, item in ipairs(complete.entries(dir, { kind = "name", base = "" })) do
+    words[#words + 1] = item.word
+  end
+  T.truthy(vim.tbl_contains(words, "Keep"))
+  T.falsy(vim.tbl_contains(words, "Old"), "relic hidden")
+  T.falsy(vim.tbl_contains(words, "Arch"), "Archive/ hidden")
+
+  cleanup(dir)
+end)

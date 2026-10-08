@@ -159,6 +159,14 @@ matches `music` and `music/analysis` (and `#music` would also match a tag like
 `musical`). Multiple `#tags` are ANDed. Only the frontmatter `tags` key is read
 (no inline body tags).
 
+### Archiving
+
+Notes you're done with can be hidden from `:NoteFind` and `[[` completion
+without leaving the vault: either move them into a folder listed in
+`search_hide_dirs` (default `Archive`), or tag them with a tag listed in
+`search_hide_tags` (default `relic`). They stay on disk and `[[links]]` to them
+still resolve — they're just kept out of the way.
+
 ## Links
 
 Obsidian-style `[[wikilinks]]` in your notes are resolved and opened with
@@ -424,6 +432,8 @@ require("note-manager").setup({
   frontmatter_max_lines = 60,              -- lines read when scanning frontmatter
   show_aliases = true,                     -- show aliases next to the path
   search_link_aliases = true,              -- also match [[Target|Display]] display text
+  search_hide_dirs = { "Archive" },        -- folders hidden from :NoteFind/completion
+  search_hide_tags = { "relic" },          -- tags hidden from :NoteFind/completion
   link_extension = ".md",                  -- extension for created notes
   create_missing = true,                   -- create a note when following a missing link
   template_dir = "Templates",              -- templates folder (searched upward from the note)

@@ -187,16 +187,26 @@ end
 
 local function build_cache(root)
   local index = require("note-manager.index")
-  local _, files = require("note-manager.sources.files").get({ root = root })
+  local sources = require("note-manager.sources.files")
+  local _, files = sources.get({ root = root })
+
+  -- Notes hidden from search/completion (archived dirs / `relic` tag), while
+  -- the index still covers every file so [[links]] keep resolving.
+  local visible = {}
+  for _, item in ipairs(files) do
+    if not sources.hidden(item.data.rel, item.data.tags) then
+      visible[#visible + 1] = item
+    end
+  end
 
   local counts = {}
-  for _, item in ipairs(files) do
+  for _, item in ipairs(visible) do
     local name = stem(item.data.rel:match("([^/]+)$") or item.data.rel)
     counts[name:lower()] = (counts[name:lower()] or 0) + 1
   end
 
   local names, seen = {}, {}
-  for _, item in ipairs(files) do
+  for _, item in ipairs(visible) do
     local rel = item.data.rel
     local name = stem(rel:match("([^/]+)$") or rel)
     local key = name:lower()
@@ -223,7 +233,7 @@ local function build_cache(root)
   end)
 
   local tag_seen, tag_names = {}, {}
-  for _, item in ipairs(files) do
+  for _, item in ipairs(visible) do
     for _, tag in ipairs(item.data.tags or {}) do
       if tag ~= "" and not tag_seen[tag] then
         tag_seen[tag] = true

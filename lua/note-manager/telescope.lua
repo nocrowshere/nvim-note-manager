@@ -6,6 +6,7 @@
 local M = {}
 
 local tags = require("note-manager.tags")
+local sources = require("note-manager.sources.files")
 
 local function open(path, mode)
     local p = vim.fn.fnameescape(path)
@@ -49,13 +50,16 @@ function M.find_files(root, items, opts)
 
     local results = {}
     for _, item in ipairs(items) do
-        results[#results + 1] = {
-            path = item.data.path,
-            rel = item.data.rel or relative(item.data.path),
-            aliases = item.data.aliases or {},
-            tags = item.data.tags or {},
-            link_aliases = item.data.link_aliases or {},
-        }
+        local rel = item.data.rel or relative(item.data.path)
+        if not sources.hidden(rel, item.data.tags) then
+            results[#results + 1] = {
+                path = item.data.path,
+                rel = rel,
+                aliases = item.data.aliases or {},
+                tags = item.data.tags or {},
+                link_aliases = item.data.link_aliases or {},
+            }
+        end
     end
     if #results == 0 then
         vim.notify("note_manager: no markdown files found", vim.log.levels.WARN)

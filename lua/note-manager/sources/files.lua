@@ -6,6 +6,32 @@ local cache = require("note-manager.cache")
 
 local M = {}
 
+---Should this note be hidden from :NoteFind and link completion?
+---Hidden when it lives in a `search_hide_dirs` folder or carries a
+---`search_hide_tags` tag. Link resolution is unaffected.
+---@param rel string vault-relative path
+---@param tags string[]|nil
+---@return boolean
+function M.hidden(rel, tags)
+  local config = require("note-manager.config").get()
+  for _, dir in ipairs(config.search_hide_dirs or {}) do
+    if dir ~= "" and (rel == dir or rel:sub(1, #dir + 1) == dir .. "/") then
+      return true
+    end
+  end
+  local hide = config.search_hide_tags or {}
+  if #hide > 0 then
+    for _, tag in ipairs(tags or {}) do
+      for _, wanted in ipairs(hide) do
+        if wanted ~= "" and tag:lower() == wanted:lower() then
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+
 ---Build picker items for the project's markdown files.
 ---@return string root
 ---@return table[] items

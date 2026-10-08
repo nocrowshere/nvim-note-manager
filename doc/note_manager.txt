@@ -173,6 +173,8 @@ Use telescope's own keys for multi-select, etc.
       frontmatter_max_lines = 60,
       show_aliases = true,
       search_link_aliases = true,
+      search_hide_dirs = { "Archive" },
+      search_hide_tags = { "relic" },
       link_extension = ".md",
       create_missing = true,
       template_dir = "Templates",
@@ -235,6 +237,11 @@ paths. Matching is case-insensitive and prefix-based, so `#mus` matches
 `music` and `music/analysis` (and `#music` also matches a tag like `musical`).
 Multiple `#tags` are ANDed. Only the frontmatter `tags` key is read (no inline
 body tags). Set 'search_tags' to false to disable.
+
+Notes can be hidden from |:NoteFind| and `[[` completion without leaving the
+vault: put them in a folder listed in 'search_hide_dirs' (default `Archive`),
+or tag them with a tag listed in 'search_hide_tags' (default `relic`). They
+stay on disk and links to them still resolve.
 
 ==============================================================================
 8. LINKS                                                *note_manager-links*
