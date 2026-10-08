@@ -452,6 +452,8 @@ function M.setup()
     callback = function(args)
       if vim.bo[args.buf].filetype == "markdown" then
         M.invalidate()
+        require("note-manager.maps").invalidate()
+        require("note-manager.health").invalidate()
       end
     end,
   })

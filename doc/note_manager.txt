@@ -329,8 +329,9 @@ list of recent notes (display-only virtual lines; the fences are hidden). See
 |:NoteRecent|. Disable with 'dashboards'.
 
 Each note also shows a breadcrumb of its parent indexes — the `#index` notes
-that link to it — as a virtual line above the first line; see |:NoteMaps|.
-Disable with 'breadcrumbs'. A fenced `note-manager-health` block renders a
+that link to it — rendered as a virtual line just inside the frontmatter (after
+the opening `---`), or at the bottom when there's no frontmatter; see
+|:NoteMaps|. Disable with 'breadcrumbs'. A fenced `note-manager-health` block renders a
 vault-health summary (orphans, broken links, stale/unplaced notes) plus
 auto-hub candidates (notes worth tagging `#index`).
 

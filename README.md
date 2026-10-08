@@ -419,9 +419,10 @@ and survives renames (`:NoteRename` moves the entry).
 ## Breadcrumbs & vault health
 
 Each note shows a breadcrumb of the **index** notes that link to it — notes
-tagged `#index` — as a virtual line above the first line. There's no `up`
-property to maintain; structure is derived from the index links you already
-write:
+tagged `#index` — rendered as a virtual line just inside the frontmatter (after
+the opening `---`), or at the bottom of the file when there's no frontmatter.
+There's no `up` property to maintain; structure is derived from the index links
+you already write:
 
 ```
 ↑ In: Analysing Classical Form · Music Papers Index
