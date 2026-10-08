@@ -56,3 +56,50 @@ T.test("counts broken link targets", function()
 
   cleanup(dir)
 end)
+
+T.test("ignores image links for auto-hub candidates", function()
+  local dir = tmpdir()
+  -- A gallery of image embeds is not a hub.
+  local gallery = { "# Gallery" }
+  for i = 1, 10 do
+    gallery[#gallery + 1] = "![[" .. i .. ".png]]"
+  end
+  write(dir, "Gallery.md", gallery)
+
+  -- A real hub links to notes.
+  local hub = { "# Hub" }
+  for i = 1, 8 do
+    hub[#hub + 1] = "[[" .. i .. "]]"
+    write(dir, i .. ".md", { "# " .. i })
+  end
+  write(dir, "Hub.md", hub)
+
+  health.invalidate()
+  local m = health.metrics(dir)
+  local candidates = {}
+  for _, c in ipairs(m.auto_hub) do
+    candidates[c.rel] = true
+  end
+  T.truthy(candidates["Hub.md"], "a note linking to 8 notes is a candidate")
+  T.falsy(candidates["Gallery.md"], "image embeds do not make a hub")
+
+  cleanup(dir)
+end)
+
+T.test("index_exclude_tag suppresses auto-hub candidates", function()
+  local dir = tmpdir()
+  local hub = { "---", "tags: [no-index]", "---", "# Hub" }
+  for i = 1, 8 do
+    hub[#hub + 1] = "[[" .. i .. "]]"
+    write(dir, i .. ".md", { "# " .. i })
+  end
+  write(dir, "Hub.md", hub)
+
+  health.invalidate()
+  local m = health.metrics(dir)
+  for _, c in ipairs(m.auto_hub) do
+    T.falsy(c.rel == "Hub.md", "an opted-out note is not suggested")
+  end
+
+  cleanup(dir)
+end)

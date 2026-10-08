@@ -85,6 +85,8 @@ M.defaults = {
   breadcrumbs = true,
   -- Tag marking index/hub notes (whose links define the maps).
   index_tag = "index",
+  -- A note carrying this tag is never treated as an index, even if tagged index_tag.
+  index_exclude_tag = "no-index",
   breadcrumb_label = "In:",
   -- Vault-health dashboard block.
   health_block_marker = "note-manager-health",

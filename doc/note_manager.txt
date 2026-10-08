@@ -206,6 +206,7 @@ Use telescope's own keys for multi-select, etc.
       recent_block_limit = 20,
       breadcrumbs = true,                    -- parent #index breadcrumb
       index_tag = "index",
+      index_exclude_tag = "no-index",
       breadcrumb_label = "In:",
       health_block_marker = "note-manager-health",
       auto_hub_min_links = 8,
@@ -331,9 +332,11 @@ list of recent notes (display-only virtual lines; the fences are hidden). See
 Each note also shows a breadcrumb of its parent indexes — the `#index` notes
 that link to it — rendered as a virtual line just inside the frontmatter (after
 the opening `---`), or at the bottom when there's no frontmatter; see
-|:NoteMaps|. Disable with 'breadcrumbs'. A fenced `note-manager-health` block renders a
+|:NoteMaps|. Disable with 'breadcrumbs'. A note tagged 'index_exclude_tag'
+(default `no-index`) is never treated as an index and is never suggested as an
+auto-hub. A fenced `note-manager-health` block renders a
 vault-health summary (orphans, broken links, stale/unplaced notes) plus
-auto-hub candidates (notes worth tagging `#index`).
+auto-hub candidates (notes worth tagging `#index`; image embeds don't count).
 
 ==============================================================================
 10. BACKLINKS                                     *note_manager-backlinks*

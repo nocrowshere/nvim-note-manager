@@ -46,3 +46,14 @@ T.test("shows every parent when several indexes link a note", function()
 
   cleanup(dir)
 end)
+
+T.test("index_exclude_tag opts a note out of being an index", function()
+  local dir = tmpdir()
+  write(dir, "Index.md", { "---", "tags: [index, no-index]", "---", "[[A]]" })
+  write(dir, "A.md", { "# A" })
+  maps.invalidate()
+
+  T.eq(maps.parents(dir, "A.md"), {}, "excluded index creates no parents")
+
+  cleanup(dir)
+end)

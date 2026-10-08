@@ -33,13 +33,23 @@ function M.metrics(root)
   local data = cache_mod.load(root) or { files = {} }
   local idx = index_mod.build(items)
 
-  local rels, links, tags = {}, {}, {}
+  local images = require("note-manager.images")
+  local rels, links, tags, items_by_rel = {}, {}, {}, {}
   for _, item in ipairs(items) do
     if not sources.hidden(item.data.rel, item.data.tags) then
       local rel = item.data.rel
       rels[#rels + 1] = rel
+      items_by_rel[rel] = item
       local entry = data.files[rel]
-      links[rel] = (entry and entry.links) or backlinks.scan_links(item.data.path)
+      local raw = (entry and entry.links) or backlinks.scan_links(item.data.path)
+      -- Only links to notes count; image embeds are attachments, not hubs.
+      local note_links = {}
+      for _, link in ipairs(raw) do
+        if not (link.f and images.is_image(link.f)) then
+          note_links[#note_links + 1] = link
+        end
+      end
+      links[rel] = note_links
       tags[rel] = item.data.tags or {}
     end
   end
@@ -61,7 +71,6 @@ function M.metrics(root)
     end
   end
 
-  local index_tag = (config().index_tag or "index"):lower()
   local orphans, no_out, untagged, stale, unplaced = 0, 0, 0, 0, 0
   local auto = {}
   local cutoff = os.time() - (config().stale_days or 90) * 86400
@@ -86,14 +95,11 @@ function M.metrics(root)
       stale = stale + 1
     end
 
-    local is_index = false
-    for _, t in ipairs(tags[rel] or {}) do
-      if t:lower() == index_tag then
-        is_index = true
-        break
-      end
-    end
-    if not is_index and out >= (config().auto_hub_min_links or 8) then
+    if
+      not maps.is_index(items_by_rel[rel])
+      and not maps.index_excluded(items_by_rel[rel])
+      and out >= (config().auto_hub_min_links or 8)
+    then
       auto[#auto + 1] = { rel = rel, links = out }
     end
   end

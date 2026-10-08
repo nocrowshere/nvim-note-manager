@@ -429,7 +429,9 @@ you already write:
 ```
 
 `:NoteMaps` opens a picker of those parent indexes. Notes that aren't in any
-index show nothing.
+index show nothing. A note tagged `no-index` (config `index_exclude_tag`) is
+never treated as an index and is never suggested as an auto-hub, even if it
+also has `#index`.
 
 A dashboard note can embed a live **vault-health** block (same virtual-line
 treatment as the recent list):
@@ -440,8 +442,8 @@ treatment as the recent list):
 ````
 
 It reports orphans, notes with no outbound links, broken link targets, untagged
-and stale notes, and **auto-hub candidates** — notes that link to many others
-and would make good `#index` hubs.
+and stale notes, and **auto-hub candidates** — notes that link to many other
+notes (image embeds don't count) and would make good `#index` hubs.
 
 ## Configuration
 
@@ -488,6 +490,7 @@ require("note-manager").setup({
   recent_block_limit = 20,                 -- entries shown in the block
   breadcrumbs = true,                      -- parent #index breadcrumb above line 1
   index_tag = "index",                     -- tag marking index/hub notes
+  index_exclude_tag = "no-index",          -- tag that opts a note out of being an index
   breadcrumb_label = "In:",                -- breadcrumb prefix
   health_block_marker = "note-manager-health",
   auto_hub_min_links = 8,                  -- auto-hub candidate threshold

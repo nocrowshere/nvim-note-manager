@@ -14,10 +14,34 @@ local function config()
   return require("note-manager.config").get()
 end
 
-local function is_index(item)
-  local tag = (config().index_tag or "index"):lower()
+---Does this item carry the index opt-out tag (`index_exclude_tag`)?
+---@param item table
+---@return boolean
+function M.index_excluded(item)
+  local deny = config().index_exclude_tag
+  deny = (deny and deny ~= "") and deny:lower() or nil
+  if not deny then
+    return false
+  end
   for _, t in ipairs(item.data.tags or {}) do
-    if t:lower() == tag then
+    if t:lower() == deny then
+      return true
+    end
+  end
+  return false
+end
+
+---Is this item an index/hub note? Tagged `index_tag`, unless it is opted out
+---with `index_exclude_tag`.
+---@param item table
+---@return boolean
+function M.is_index(item)
+  if M.index_excluded(item) then
+    return false
+  end
+  local want = (config().index_tag or "index"):lower()
+  for _, t in ipairs(item.data.tags or {}) do
+    if t:lower() == want then
       return true
     end
   end
@@ -34,7 +58,7 @@ local function build(root)
   local parents, seen, index_rels = {}, {}, {}
 
   for _, item in ipairs(items) do
-    if is_index(item) and not sources.hidden(item.data.rel, item.data.tags) then
+    if M.is_index(item) and not sources.hidden(item.data.rel, item.data.tags) then
       local parent_rel = item.data.rel
       index_rels[#index_rels + 1] = parent_rel
       local dir = parent_rel:match("^(.*)/[^/]*$") or ""
