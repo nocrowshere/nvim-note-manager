@@ -61,3 +61,30 @@ T.test("no marker means no rendering", function()
 
   cleanup(dir)
 end)
+
+T.test("renders a note-manager-health block", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ "# Dash", "```note-manager-health", "```" }, dir .. "/Dash.md")
+  vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/Dash.md"))
+  local buf = vim.api.nvim_get_current_buf()
+  vim.bo[buf].filetype = "markdown"
+
+  dashboard.render(buf)
+
+  local marks = vim.api.nvim_buf_get_extmarks(buf, dashboard.namespace(), 0, -1, { details = true })
+  local virt
+  for _, m in ipairs(marks) do
+    if m[4] and m[4].virt_lines then
+      virt = m[4].virt_lines
+    end
+  end
+  T.truthy(virt, "health virtual lines rendered")
+  local text = ""
+  for _, chunk in ipairs(virt[1]) do
+    text = text .. chunk[1]
+  end
+  T.truthy(text:find("Vault health", 1, true), "shows the health header")
+
+  cleanup(dir)
+end)

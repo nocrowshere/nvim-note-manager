@@ -21,6 +21,7 @@ function M.setup(opts)
   require("note-manager.cmp").register()
   require("note-manager.history").setup()
   require("note-manager.dashboard").setup()
+  require("note-manager.breadcrumb").setup()
   M._did_setup = true
   return config
 end
@@ -128,6 +129,10 @@ function M.register_commands()
   vim.api.nvim_create_user_command("NoteHistoryClear", function()
     require("note-manager").history_clear()
   end, { desc = "Clear the note_manager view history" })
+
+  vim.api.nvim_create_user_command("NoteMaps", function()
+    require("note-manager").maps()
+  end, { desc = "Pick from the parent index notes of the current note" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -447,6 +452,13 @@ function M.history_clear(opts)
   vim.notify("note_manager: note history cleared")
 end
 
+---Open the maps (parent index) picker for the current note.
+---@param opts table|nil { telescope }
+function M.maps(opts)
+  ensure_setup()
+  return require("note-manager.maps").pick(opts or {})
+end
+
 -- Register commands as soon as the module is required, so that a
 -- module-only install (e.g. a symlink of just lua/note-manager)
 -- still gets :NoteFind without plugin/ being on 'runtimepath'.
@@ -456,5 +468,6 @@ require("note-manager.complete").setup()
 require("note-manager.cmp").register()
 require("note-manager.history").setup()
 require("note-manager.dashboard").setup()
+require("note-manager.breadcrumb").setup()
 
 return M

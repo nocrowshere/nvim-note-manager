@@ -20,8 +20,8 @@ local function is_markdown(bufnr)
   return vim.bo[bufnr].filetype == "markdown"
 end
 
-local function marker_pattern()
-  return "^%s*```%s*" .. vim.pesc(config().recent_block_marker or "note-manager-recent") .. "%s*$"
+local function fence_pattern(marker)
+  return "^%s*```%s*" .. vim.pesc(marker) .. "%s*$"
 end
 
 local function conceal(bufnr, row, line)
@@ -67,15 +67,28 @@ function M.render(bufnr)
   end
 
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-  local pattern = marker_pattern()
+  local recent_pattern = fence_pattern(cfg.recent_block_marker or "note-manager-recent")
+  local health_pattern = fence_pattern(cfg.health_block_marker or "note-manager-health")
   local close_pattern = "^%s*```%s*$"
 
-  local history = require("note-manager.history")
-  local entries = history.list(history.root_for(bufnr), { limit = cfg.recent_block_limit or 20 })
-  local virt = entry_lines(entries)
+  local root = require("note-manager.maps").root_for(bufnr)
+  local recent_virt = entry_lines(
+    require("note-manager.history").list(root, { limit = cfg.recent_block_limit or 20 })
+  )
+  local health_virt
 
   for i, line in ipairs(lines) do
-    if line:match(pattern) then
+    local virt
+    if line:match(recent_pattern) then
+      virt = recent_virt
+    elseif line:match(health_pattern) then
+      if not health_virt then
+        health_virt = require("note-manager.health").lines(root)
+      end
+      virt = health_virt
+    end
+
+    if virt then
       local close
       for j = i + 1, #lines do
         if lines[j]:match(close_pattern) then

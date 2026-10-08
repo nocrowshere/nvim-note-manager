@@ -81,6 +81,18 @@ M.defaults = {
   recent_block_marker = "note-manager-recent",
   -- Number of entries shown in the dashboard block.
   recent_block_limit = 20,
+  -- Breadcrumb of parent #index notes, rendered above the first line.
+  breadcrumbs = true,
+  -- Tag marking index/hub notes (whose links define the maps).
+  index_tag = "index",
+  breadcrumb_label = "In:",
+  -- Vault-health dashboard block.
+  health_block_marker = "note-manager-health",
+  -- A note linking to at least this many others is an auto-hub candidate.
+  auto_hub_min_links = 8,
+  health_top = 5,
+  -- A note untouched for this many days counts as stale.
+  stale_days = 90,
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {},
 }

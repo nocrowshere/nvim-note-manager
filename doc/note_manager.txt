@@ -140,6 +140,12 @@ available; alternatively put the whole repository on 'runtimepath'.
 
     Clear the vault's note history.
 
+:NoteMaps                                                   *:NoteMaps*
+
+    Pick from the current note's parent indexes — the `#index` notes that link
+    to it (shown as the breadcrumb above the first line). Does nothing when the
+    note is not in any index.
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 
@@ -198,6 +204,13 @@ Use telescope's own keys for multi-select, etc.
       dashboards = true,                     -- render note-manager-recent blocks
       recent_block_marker = "note-manager-recent",
       recent_block_limit = 20,
+      breadcrumbs = true,                    -- parent #index breadcrumb
+      index_tag = "index",
+      breadcrumb_label = "In:",
+      health_block_marker = "note-manager-health",
+      auto_hub_min_links = 8,
+      health_top = 5,
+      stale_days = 90,
       telescope = {},                        -- merged into pickers.new({})
     })
 <
@@ -314,6 +327,12 @@ in a vault folder and 'paste_image_command' to override the reader.
 A fenced `note-manager-recent` block is rendered as a live, frecency-ranked
 list of recent notes (display-only virtual lines; the fences are hidden). See
 |:NoteRecent|. Disable with 'dashboards'.
+
+Each note also shows a breadcrumb of its parent indexes — the `#index` notes
+that link to it — as a virtual line above the first line; see |:NoteMaps|.
+Disable with 'breadcrumbs'. A fenced `note-manager-health` block renders a
+vault-health summary (orphans, broken links, stale/unplaced notes) plus
+auto-hub candidates (notes worth tagging `#index`).
 
 ==============================================================================
 10. BACKLINKS                                     *note_manager-backlinks*

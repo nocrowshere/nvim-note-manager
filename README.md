@@ -27,6 +27,8 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Unfold a linked note back in with `:NoteUnfold` (the inverse of extraction).
 - Rank recently viewed/edited notes by frecency (`:NoteRecent`), and embed a
   live recent list in a note.
+- Breadcrumbs of the `#index` notes a note belongs to, plus a vault-health
+  dashboard block.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
@@ -414,6 +416,32 @@ the list is drawn as **virtual lines** (display-only; the note stays portable):
 History lives in `<vault>/.note-manager/history.mpack` (local only, gitignored),
 and survives renames (`:NoteRename` moves the entry).
 
+## Breadcrumbs & vault health
+
+Each note shows a breadcrumb of the **index** notes that link to it — notes
+tagged `#index` — as a virtual line above the first line. There's no `up`
+property to maintain; structure is derived from the index links you already
+write:
+
+```
+↑ In: Analysing Classical Form · Music Papers Index
+```
+
+`:NoteMaps` opens a picker of those parent indexes. Notes that aren't in any
+index show nothing.
+
+A dashboard note can embed a live **vault-health** block (same virtual-line
+treatment as the recent list):
+
+````
+```note-manager-health
+```
+````
+
+It reports orphans, notes with no outbound links, broken link targets, untagged
+and stale notes, and **auto-hub candidates** — notes that link to many others
+and would make good `#index` hubs.
+
 ## Configuration
 
 ```lua
@@ -457,6 +485,13 @@ require("note-manager").setup({
   dashboards = true,                       -- render `note-manager-recent` blocks
   recent_block_marker = "note-manager-recent",
   recent_block_limit = 20,                 -- entries shown in the block
+  breadcrumbs = true,                      -- parent #index breadcrumb above line 1
+  index_tag = "index",                     -- tag marking index/hub notes
+  breadcrumb_label = "In:",                -- breadcrumb prefix
+  health_block_marker = "note-manager-health",
+  auto_hub_min_links = 8,                  -- auto-hub candidate threshold
+  health_top = 5,                          -- auto-hub candidates shown
+  stale_days = 90,                         -- "stale" = untouched this many days
 
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {
