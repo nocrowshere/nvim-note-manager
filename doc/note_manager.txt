@@ -326,8 +326,9 @@ extension (`shot.jpg`) is kept. The clipboard is read with `wl-paste`,
 in a vault folder and 'paste_image_command' to override the reader.
 
 A fenced `note-manager-recent` block is rendered as a live, frecency-ranked
-list of recent notes (display-only virtual lines; the fences are hidden). See
-|:NoteRecent|. Disable with 'dashboards'.
+list of recent notes (display-only virtual lines; the fences are hidden). Each
+row shows the note, its score and age; an optional number caps the list, e.g.
+`note-manager-recent 5`. See |:NoteRecent|. Disable with 'dashboards'.
 
 Each note also shows a breadcrumb of its parent indexes — the `#index` notes
 that link to it — rendered as a virtual line just inside the frontmatter (after

@@ -43,6 +43,7 @@ local function entry_lines(entries)
       { string.format("%2d. ", i), "Comment" },
       { name, "NoteManagerLink" },
       { "  " .. e.rel, "Comment" },
+      { "  " .. string.format("%.1f", e.score or 0), "Number" },
       { "   " .. recent.age(e.last), "Comment" },
     }
   end
@@ -67,20 +68,31 @@ function M.render(bufnr)
   end
 
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-  local recent_pattern = fence_pattern(cfg.recent_block_marker or "note-manager-recent")
+  -- The recent fence takes an optional numeric limit: ```note-manager-recent 5
+  local recent_pattern = "^%s*```%s*"
+    .. vim.pesc(cfg.recent_block_marker or "note-manager-recent")
+    .. "%s*(%d*)%s*$"
   local health_pattern = fence_pattern(cfg.health_block_marker or "note-manager-health")
   local close_pattern = "^%s*```%s*$"
 
   local root = require("note-manager.maps").root_for(bufnr)
-  local recent_virt = entry_lines(
-    require("note-manager.history").list(root, { limit = cfg.recent_block_limit or 20 })
-  )
+  local history = require("note-manager.history")
+  local recent_by_limit = {}
+  local function recent_lines(limit)
+    local v = recent_by_limit[limit]
+    if not v then
+      v = entry_lines(history.list(root, { limit = limit }))
+      recent_by_limit[limit] = v
+    end
+    return v
+  end
   local health_virt
 
   for i, line in ipairs(lines) do
     local virt
-    if line:match(recent_pattern) then
-      virt = recent_virt
+    local num = line:match(recent_pattern)
+    if num then
+      virt = recent_lines(tonumber(num) or (cfg.recent_block_limit or 20))
     elseif line:match(health_pattern) then
       if not health_virt then
         health_virt = require("note-manager.health").lines(root)

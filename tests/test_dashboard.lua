@@ -38,12 +38,45 @@ T.test("renders a note-manager-recent block as virtual lines", function()
 
   T.truthy(virt, "virtual lines rendered")
   T.eq(#virt, 1, "one entry")
-  local text = ""
+  local text, score = "", nil
   for _, chunk in ipairs(virt[1]) do
     text = text .. chunk[1]
+    if chunk[2] == "Number" then
+      score = chunk[1]
+    end
   end
   T.truthy(text:find("A", 1, true), "entry name shown")
+  T.truthy(score, "score shown")
+  T.truthy(tonumber(score) and tonumber(score) > 0, "score is a positive number")
   T.truthy(concealed >= 2, "fences concealed")
+
+  cleanup(dir)
+end)
+
+T.test("note-manager-recent honours a limit in the fence", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ "# Dash", "```note-manager-recent 2", "```" }, dir .. "/Dash.md")
+  vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/Dash.md"))
+  local buf = vim.api.nvim_get_current_buf()
+  vim.bo[buf].filetype = "markdown"
+
+  history.clear(dir)
+  local t = os.time()
+  history.record(dir, "A.md", "view", t)
+  history.record(dir, "B.md", "view", t + 1)
+  history.record(dir, "C.md", "view", t + 2)
+
+  dashboard.render(buf)
+
+  local virt
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, dashboard.namespace(), 0, -1, { details = true })) do
+    if m[4] and m[4].virt_lines then
+      virt = m[4].virt_lines
+    end
+  end
+  T.truthy(virt, "virtual lines rendered")
+  T.eq(#virt, 2, "limit 2 respected")
 
   cleanup(dir)
 end)

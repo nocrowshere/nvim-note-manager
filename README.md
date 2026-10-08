@@ -406,10 +406,11 @@ notes you use most and most recently rise to the top.
 - `:NoteHistoryClear` wipes the history.
 
 Embed a live list in any note with a fenced block — the fences are hidden and
-the list is drawn as **virtual lines** (display-only; the note stays portable):
+the list is drawn as **virtual lines** (display-only; the note stays portable).
+Each row shows the note, its score, and its age; add a number to cap the list:
 
 ````
-```note-manager-recent
+```note-manager-recent 5
 ```
 ````
 
