@@ -25,6 +25,8 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Turn a visual selection into a `[[wikilink]]` with `:NoteLink`.
 - Extract a heading section or selection into its own note with `:NoteExtract`.
 - Unfold a linked note back in with `:NoteUnfold` (the inverse of extraction).
+- Rank recently viewed/edited notes by frecency (`:NoteRecent`), and embed a
+  live recent list in a note.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
@@ -384,6 +386,26 @@ It reads the clipboard with `wl-paste` (Wayland), `xclip` (X11) or `pngpaste`
 `paste_image_dir` stores them in a vault folder instead, and
 `paste_image_command` overrides the reader.
 
+## Recent notes
+
+note_manager keeps a **frecency** score per note: every **view** and every
+**save** raises it, and it decays with a half-life (7 days by default), so the
+notes you use most and most recently rise to the top.
+
+- `:NoteRecent [n]` opens a picker ranked by score (shows score · age · path).
+- `:NoteHistoryClear` wipes the history.
+
+Embed a live list in any note with a fenced block — the fences are hidden and
+the list is drawn as **virtual lines** (display-only; the note stays portable):
+
+````
+```note-manager-recent
+```
+````
+
+History lives in `<vault>/.note-manager/history.mpack` (local only, gitignored),
+and survives renames (`:NoteRename` moves the entry).
+
 ## Configuration
 
 ```lua
@@ -417,6 +439,14 @@ require("note-manager").setup({
   paste_image_dir = nil,                   -- vault folder for pasted images (nil = beside the note)
   paste_image_command = nil,               -- override the clipboard reader, e.g. { "wl-paste", "--type", "image/png" }
   link_completion = true,                  -- complete names/aliases/headings in [[...]]
+  history = true,                          -- frecency history of viewed/edited notes
+  history_halflife_days = 7,               -- score half-life
+  history_view_weight = 1,                 -- score added per view
+  history_edit_weight = 2,                 -- score added per save
+  recent_limit = 50,                       -- default :NoteRecent size
+  dashboards = true,                       -- render `note-manager-recent` blocks
+  recent_block_marker = "note-manager-recent",
+  recent_block_limit = 20,                 -- entries shown in the block
 
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {

@@ -21,6 +21,8 @@ dofile(testdir .. "/test_extract.lua")
 dofile(testdir .. "/test_unfold.lua")
 dofile(testdir .. "/test_images.lua")
 dofile(testdir .. "/test_paste.lua")
+dofile(testdir .. "/test_history.lua")
+dofile(testdir .. "/test_dashboard.lua")
 dofile(testdir .. "/test_telescope.lua")
 
 local ok = _G.NMTEST.run()

@@ -342,3 +342,30 @@ T.test("backlinks builds a picker from the vault", function()
   end
   vim.fn.delete(dir, "rf")
 end)
+
+T.test("recent picker lists frecency-ranked notes", function()
+  local captured = {}
+  stub_telescope(captured)
+
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  local history = require("note-manager.history")
+  history.clear(dir)
+  history.record(dir, "A.md", "view", 1000)
+  history.record(dir, "B.md", "edit", 1001)
+
+  require("note-manager.recent").pick({ root = dir })
+
+  T.truthy(captured.table, "finder table created")
+  local rels = {}
+  for _, r in ipairs(captured.table.results) do
+    rels[#rels + 1] = r.rel
+  end
+  T.eq(rels, { "B.md", "A.md" }, "edits rank above views")
+
+  local entry = captured.table.entry_maker(captured.table.results[1])
+  T.truthy(entry.display:find("B.md", 1, true), "shows the path")
+  T.truthy(captured.found, "picker.find() called")
+
+  vim.fn.delete(dir, "rf")
+end)

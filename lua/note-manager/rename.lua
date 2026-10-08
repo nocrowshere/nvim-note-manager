@@ -206,6 +206,9 @@ function M.rename(opts)
     end
   end
 
+  -- Keep the note's frecency history under its new path.
+  require("note-manager.history").rename(root, old_rel, new_rel)
+
   -- Relink every note (including self-links in the renamed note).
   local changed_files = 0
   for _, item in ipairs(items) do

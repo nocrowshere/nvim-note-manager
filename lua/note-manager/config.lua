@@ -58,6 +58,25 @@ M.defaults = {
   link_completion = true,
   -- Complete frontmatter tags from the vault (built-in + nvim-cmp).
   tag_completion = true,
+  -- Frecency history of recently viewed/edited notes.
+  history = true,
+  -- Path to the history file; nil = <vault>/.note-manager/history.mpack.
+  history_file = nil,
+  -- Half-life (days) for the decayed score.
+  history_halflife_days = 7,
+  -- Score added per view / per save.
+  history_view_weight = 1,
+  history_edit_weight = 2,
+  -- Cap on tracked notes (lowest scores evicted).
+  history_max_entries = 1000,
+  -- Default size of the :NoteRecent picker.
+  recent_limit = 50,
+  -- Render fenced `note-manager-recent` blocks as virtual lines.
+  dashboards = true,
+  -- Fence language of the recent-notes dashboard block.
+  recent_block_marker = "note-manager-recent",
+  -- Number of entries shown in the dashboard block.
+  recent_block_limit = 20,
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {},
 }

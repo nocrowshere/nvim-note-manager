@@ -19,6 +19,8 @@ function M.setup(opts)
   require("note-manager.render").refresh()
   require("note-manager.complete").setup()
   require("note-manager.cmp").register()
+  require("note-manager.history").setup()
+  require("note-manager.dashboard").setup()
   M._did_setup = true
   return config
 end
@@ -116,6 +118,16 @@ function M.register_commands()
       name = (cmd.args ~= "" and cmd.args) or nil,
     })
   end, { nargs = "?", desc = "Paste a clipboard image and insert an embed" })
+
+  vim.api.nvim_create_user_command("NoteRecent", function(cmd)
+    require("note-manager").recent({
+      limit = tonumber(cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Pick from recently viewed/edited notes" })
+
+  vim.api.nvim_create_user_command("NoteHistoryClear", function()
+    require("note-manager").history_clear()
+  end, { desc = "Clear the note_manager view history" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -416,6 +428,25 @@ function M.paste_image(opts)
   return require("note-manager.paste").paste(opts or {})
 end
 
+---Open the frecency-ranked recently viewed/edited notes picker.
+---@param opts table|nil { root?, limit? }
+function M.recent(opts)
+  ensure_setup()
+  return require("note-manager.recent").pick(opts or {})
+end
+
+---Clear the vault's note history.
+---@param opts table|nil { root? }
+function M.history_clear(opts)
+  ensure_setup()
+  opts = opts or {}
+  local history = require("note-manager.history")
+  local root = opts.root or history.root_for(vim.api.nvim_get_current_buf())
+  history.clear(root)
+  require("note-manager.dashboard").refresh()
+  vim.notify("note_manager: note history cleared")
+end
+
 -- Register commands as soon as the module is required, so that a
 -- module-only install (e.g. a symlink of just lua/note-manager)
 -- still gets :NoteFind without plugin/ being on 'runtimepath'.
@@ -423,5 +454,7 @@ M.register_commands()
 require("note-manager.render").setup()
 require("note-manager.complete").setup()
 require("note-manager.cmp").register()
+require("note-manager.history").setup()
+require("note-manager.dashboard").setup()
 
 return M

@@ -130,6 +130,16 @@ available; alternatively put the whole repository on 'runtimepath'.
     inserts `![[assets/pic.png]]`. A typed image extension is kept. The
     clipboard is read with `wl-paste`, `xclip` or `pngpaste` (first available).
 
+:NoteRecent                                                   *:NoteRecent*
+
+    Pick from the notes you have viewed/edited most, ranked by a decaying
+    "frecency" score (views and saves raise it; it halves every
+    'history_halflife_days'). Takes an optional limit, e.g. `:NoteRecent 10`.
+
+:NoteHistoryClear                                       *:NoteHistoryClear*
+
+    Clear the vault's note history.
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 
@@ -178,6 +188,14 @@ Use telescope's own keys for multi-select, etc.
       paste_image_dir = nil,
       paste_image_command = nil,
       link_completion = true,
+      history = true,                        -- frecency history
+      history_halflife_days = 7,
+      history_view_weight = 1,
+      history_edit_weight = 2,
+      recent_limit = 50,
+      dashboards = true,                     -- render note-manager-recent blocks
+      recent_block_marker = "note-manager-recent",
+      recent_block_limit = 20,
       telescope = {},                        -- merged into pickers.new({})
     })
 <
@@ -285,6 +303,10 @@ embed at the cursor, prompting for a name (or taking one as the argument).
 extension (`shot.jpg`) is kept. The clipboard is read with `wl-paste`,
 `xclip` or `pngpaste` (first available); use 'paste_image_dir' to store images
 in a vault folder and 'paste_image_command' to override the reader.
+
+A fenced `note-manager-recent` block is rendered as a live, frecency-ranked
+list of recent notes (display-only virtual lines; the fences are hidden). See
+|:NoteRecent|. Disable with 'dashboards'.
 
 ==============================================================================
 10. BACKLINKS                                     *note_manager-backlinks*
