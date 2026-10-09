@@ -57,3 +57,31 @@ T.test("index_exclude_tag opts a note out of being an index", function()
 
   cleanup(dir)
 end)
+
+T.test("references never parent, and normal hubs skip references", function()
+  local dir = tmpdir()
+  write(dir, "Hub.md", { "---", "tags: [index]", "---", "[[Plain]]", "[[Ref]]" })
+  write(dir, "Ref.md", { "---", "tags: [reference]", "---", "[[Derived]]" })
+  write(dir, "Plain.md", { "# Plain" })
+  write(dir, "Derived.md", { "# Derived" })
+  maps.invalidate()
+
+  T.eq(maps.parents(dir, "Plain.md"), { "Hub.md" })
+  T.eq(maps.parents(dir, "Ref.md"), {}, "a normal hub does not parent a reference")
+  T.eq(maps.parents(dir, "Derived.md"), {}, "a reference is not a hub")
+
+  cleanup(dir)
+end)
+
+T.test("reference collections parent references", function()
+  local dir = tmpdir()
+  write(dir, "Coll.md", { "---", "tags: [index, reference]", "---", "[[Ref]]", "[[Plain]]" })
+  write(dir, "Ref.md", { "---", "tags: [reference]", "---", "# Ref" })
+  write(dir, "Plain.md", { "# Plain" })
+  maps.invalidate()
+
+  T.eq(maps.parents(dir, "Ref.md"), { "Coll.md" })
+  T.eq(maps.parents(dir, "Plain.md"), {}, "a reference collection does not parent non-references")
+
+  cleanup(dir)
+end)

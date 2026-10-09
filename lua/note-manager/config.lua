@@ -110,6 +110,8 @@ M.defaults = {
   atomic_tag = "atomic",
   -- Marker tag on reference notes that have not been mined yet.
   reference_marker = "reference/unextracted",
+  -- Tag marking reference/source notes (analyses, literature).
+  reference_tag = "reference",
   -- Notes at least this many bytes long are split candidates.
   split_min_bytes = 4000,
   -- Extra options merged into telescope's pickers.new({ ... }).

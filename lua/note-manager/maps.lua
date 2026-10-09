@@ -48,6 +48,23 @@ function M.is_index(item)
   return false
 end
 
+---Is this item a reference/source note? Any tag starting with `reference_tag`.
+---@param item table
+---@return boolean
+function M.is_reference(item)
+  local want = (config().reference_tag or "reference"):lower()
+  if want == "" then
+    return false
+  end
+  for _, t in ipairs(item.data.tags or {}) do
+    local lt = t:lower()
+    if lt == want or lt:sub(1, #want + 1) == want .. "/" then
+      return true
+    end
+  end
+  return false
+end
+
 local function build(root)
   local sources = require("note-manager.sources.files")
   local index_mod = require("note-manager.index")
@@ -57,9 +74,17 @@ local function build(root)
   local idx = index_mod.build(items)
   local parents, seen, index_rels = {}, {}, {}
 
+  local by_rel = {}
+  for _, item in ipairs(items) do
+    by_rel[item.data.rel] = item
+  end
+
   for _, item in ipairs(items) do
     if M.is_index(item) and not sources.hidden(item.data.rel, item.data.tags) then
       local parent_rel = item.data.rel
+      -- A reference collection (`#index` + `#reference`) parents references;
+      -- a normal hub parents everything else. References never parent anything.
+      local parent_is_ref = M.is_reference(item)
       index_rels[#index_rels + 1] = parent_rel
       local dir = parent_rel:match("^(.*)/[^/]*$") or ""
       for _, link in ipairs(backlinks.scan_links(item.data.path)) do
@@ -67,11 +92,16 @@ local function build(root)
           for _, target in ipairs(index_mod.resolve(idx, link.f, dir)) do
             local rel = target:sub(#root + 2)
             if rel ~= parent_rel then
-              seen[rel] = seen[rel] or {}
-              if not seen[rel][parent_rel] then
-                seen[rel][parent_rel] = true
-                parents[rel] = parents[rel] or {}
-                parents[rel][#parents[rel] + 1] = parent_rel
+              local target_item = by_rel[rel]
+              local target_is_ref = target_item and M.is_reference(target_item) or false
+              local allowed = parent_is_ref and target_is_ref or (not parent_is_ref and not target_is_ref)
+              if allowed then
+                seen[rel] = seen[rel] or {}
+                if not seen[rel][parent_rel] then
+                  seen[rel][parent_rel] = true
+                  parents[rel] = parents[rel] or {}
+                  parents[rel][#parents[rel] + 1] = parent_rel
+                end
               end
             end
           end
