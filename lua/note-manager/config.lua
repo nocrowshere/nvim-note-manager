@@ -20,6 +20,8 @@ M.defaults = {
   search_tags = true,
   -- Frontmatter keys treated as tags.
   tag_keys = { "tags", "tag" },
+  -- Parse arbitrary frontmatter properties (for review scheduling, tasks).
+  search_properties = true,
   -- How many lines of each file to read when looking for frontmatter.
   frontmatter_max_lines = 60,
   -- Show a note's aliases next to its path in the results list.
@@ -95,6 +97,21 @@ M.defaults = {
   health_top = 5,
   -- A note untouched for this many days counts as stale.
   stale_days = 90,
+  -- Spaced-repetition review queue.
+  review = true,
+  review_picker_limit = 10,
+  review_exclude_tags = { "complete", "index", "reference" },
+  review_intervals = { hard = 1, medium = 3, easy = 7 }, -- days
+  review_date_format = "%Y-%m-%d",
+  -- Conceal the review keys (due/interval/reps) in the frontmatter.
+  hide_review_props = true,
+  review_prop_keys = { "due", "interval", "reps" },
+  -- Tag added when a note is promoted to an atomic note.
+  atomic_tag = "atomic",
+  -- Marker tag on reference notes that have not been mined yet.
+  reference_marker = "reference/unextracted",
+  -- Notes at least this many bytes long are split candidates.
+  split_min_bytes = 4000,
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {},
 }

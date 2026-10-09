@@ -71,9 +71,11 @@ function M.metrics(root)
     end
   end
 
-  local orphans, no_out, untagged, stale, unplaced = 0, 0, 0, 0, 0
+  local orphans, no_out, untagged, stale, unplaced, split, unextracted = 0, 0, 0, 0, 0, 0, 0
   local auto = {}
   local cutoff = os.time() - (config().stale_days or 90) * 86400
+  local split_min = config().split_min_bytes or 4000
+  local marker = (config().reference_marker or "reference/unextracted"):lower()
 
   for _, rel in ipairs(rels) do
     if (incoming[rel] or 0) == 0 then
@@ -88,6 +90,17 @@ function M.metrics(root)
     end
     if #maps.parents(root, rel) == 0 then
       unplaced = unplaced + 1
+    end
+
+    local size = vim.fn.getfsize(root .. "/" .. rel)
+    if size and size >= split_min then
+      split = split + 1
+    end
+    for _, t in ipairs(tags[rel] or {}) do
+      if marker ~= "" and t:lower():sub(1, #marker) == marker then
+        unextracted = unextracted + 1
+        break
+      end
     end
 
     local mtime = vim.fn.getftime(root .. "/" .. rel)
@@ -120,6 +133,8 @@ function M.metrics(root)
     untagged = untagged,
     stale = stale,
     unplaced = unplaced,
+    split = split,
+    unextracted = unextracted,
     auto_hub = auto,
   }
   cache[root] = result
@@ -137,6 +152,7 @@ function M.lines(root)
     { { "  orphans        ", "Comment" }, { tostring(m.orphans), "Number" }, { "   unplaced  ", "Comment" }, { tostring(m.unplaced), "Number" } },
     { { "  no outbound    ", "Comment" }, { tostring(m.no_out), "Number" }, { "   untagged  ", "Comment" }, { tostring(m.untagged), "Number" } },
     { { "  broken targets ", "Comment" }, { tostring(m.broken), "Number" }, { "   stale     ", "Comment" }, { tostring(m.stale), "Number" } },
+    { { "  split cands    ", "Comment" }, { tostring(m.split), "Number" }, { "   unextracted refs ", "Comment" }, { tostring(m.unextracted), "Number" } },
   }
   if #m.auto_hub > 0 then
     out[#out + 1] = { { "Auto-hub candidates — tag them #index?", "Comment" } }

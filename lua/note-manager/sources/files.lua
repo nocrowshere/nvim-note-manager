@@ -51,13 +51,14 @@ function M.get(opts)
 
   local search_aliases = config.search_aliases
   local search_tags = config.search_tags
+  local search_properties = config.search_properties
   local alias_keys = config.alias_keys or { "aliases", "alias" }
   local tag_keys = config.tag_keys or { "tags", "tag" }
   local max_lines = config.frontmatter_max_lines or 60
-  local read_metadata = search_aliases or search_tags
+  local read_metadata = search_aliases or search_tags or search_properties
   local dirty = false
 
-  -- Frontmatter pass (aliases/tags).
+  -- Frontmatter pass (aliases/tags/properties).
   if read_metadata then
     for _, f in ipairs(files) do
       local entry = data.files[f.rel]
@@ -69,6 +70,7 @@ function M.get(opts)
         })
         entry.aliases = meta.aliases
         entry.tags = meta.tags
+        entry.props = meta.properties
         dirty = true
       end
     end
@@ -123,6 +125,7 @@ function M.get(opts)
         rel = f.rel,
         aliases = aliases,
         tags = note_tags,
+        props = search_properties and (entry.props or {}) or {},
         link_aliases = link_alias_map[f.path] or {},
       },
     }

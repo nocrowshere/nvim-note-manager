@@ -22,6 +22,7 @@ function M.setup(opts)
   require("note-manager.history").setup()
   require("note-manager.dashboard").setup()
   require("note-manager.breadcrumb").setup()
+  require("note-manager.props").setup()
   M._did_setup = true
   return config
 end
@@ -30,6 +31,18 @@ local function ensure_setup()
   if not M._did_setup then
     M.setup({})
   end
+end
+
+---Save the buffer (when changed) and refresh the vault caches.
+local function after_edit(bufnr, changed)
+  if changed and vim.api.nvim_buf_is_valid(bufnr) and vim.bo[bufnr].modified then
+    vim.api.nvim_buf_call(bufnr, function()
+      pcall(vim.cmd, "silent write")
+    end)
+  end
+  require("note-manager.complete").invalidate()
+  require("note-manager.maps").invalidate()
+  require("note-manager.health").invalidate()
 end
 
 ---Print the frontmatter metadata parsed for a file (default: current buffer).
@@ -133,6 +146,48 @@ function M.register_commands()
   vim.api.nvim_create_user_command("NoteMaps", function()
     require("note-manager").maps()
   end, { desc = "Pick from the parent index notes of the current note" })
+
+  vim.api.nvim_create_user_command("NoteReview", function(cmd)
+    require("note-manager").review({
+      limit = tonumber(cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Pick a note that is due for review" })
+
+  vim.api.nvim_create_user_command("NoteRate", function(cmd)
+    require("note-manager").rate(cmd.args)
+  end, {
+    nargs = 1,
+    complete = function()
+      return { "hard", "medium", "easy", "complete" }
+    end,
+    desc = "Schedule the current note (hard|medium|easy|complete)",
+  })
+
+  vim.api.nvim_create_user_command("NoteRemove", function(cmd)
+    require("note-manager").remove({ force = cmd.bang })
+  end, { bang = true, desc = "Delete the current note and update the cache" })
+
+  vim.api.nvim_create_user_command("NoteTag", function(cmd)
+    require("note-manager").tag(cmd.args, true)
+  end, { nargs = 1, desc = "Add a tag to the current note" })
+
+  vim.api.nvim_create_user_command("NoteUntag", function(cmd)
+    require("note-manager").tag(cmd.args, false)
+  end, { nargs = 1, desc = "Remove a tag from the current note" })
+
+  vim.api.nvim_create_user_command("NoteRetag", function(cmd)
+    if #cmd.fargs ~= 2 then
+      vim.notify("note_manager: usage :NoteRetag <old> <new>", vim.log.levels.WARN)
+      return
+    end
+    require("note-manager").retag(cmd.fargs[1], cmd.fargs[2])
+  end, { nargs = "+", desc = "Replace a tag on the current note (old new)" })
+
+  vim.api.nvim_create_user_command("NoteAtomic", function(cmd)
+    require("note-manager").atomic({
+      title = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Promote the current note to an atomic note" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -459,6 +514,98 @@ function M.maps(opts)
   return require("note-manager.maps").pick(opts or {})
 end
 
+---Open the review queue picker (notes due for spaced repetition).
+---@param opts table|nil { root, limit, telescope }
+function M.review(opts)
+  ensure_setup()
+  return require("note-manager.review").pick(opts or {})
+end
+
+---Schedule the current note: hard | medium | easy | complete.
+---@param rating string
+function M.rate(rating)
+  ensure_setup()
+  return require("note-manager.review").rate(rating)
+end
+
+---Delete the current note's file and purge it from the caches.
+---@param opts table|nil { force? }
+function M.remove(opts)
+  ensure_setup()
+  return require("note-manager.remove").remove(opts or {})
+end
+
+---Add (`add = true`) or remove a tag on the current note.
+---@param tag string
+---@param add boolean
+function M.tag(tag, add)
+  ensure_setup()
+  tag = vim.trim(tag or "")
+  if tag == "" then
+    return
+  end
+  local fm = require("note-manager.frontmatter")
+  local bufnr = vim.api.nvim_get_current_buf()
+  local changed = add and fm.add_tag(bufnr, tag) or fm.remove_tag(bufnr, tag)
+  after_edit(bufnr, changed)
+  vim.notify(("note_manager: %s #%s"):format(add and "tagged" or "untagged", tag))
+end
+
+---Replace a tag on the current note.
+---@param old string
+---@param new string
+function M.retag(old, new)
+  ensure_setup()
+  old, new = vim.trim(old or ""), vim.trim(new or "")
+  if old == "" or new == "" then
+    return
+  end
+  local bufnr = vim.api.nvim_get_current_buf()
+  local changed = require("note-manager.frontmatter").rename_tag(bufnr, old, new)
+  after_edit(bufnr, changed)
+  vim.notify(("note_manager: retagged #%s -> #%s"):format(old, new))
+end
+
+---Promote the current note to an atomic note: prompt for a claim title, rename
+---the note to it, and tag it `atomic_tag`.
+---@param opts table|nil { title? }
+function M.atomic(opts)
+  ensure_setup()
+  opts = opts or {}
+  local bufnr = vim.api.nvim_get_current_buf()
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  if path == "" then
+    vim.notify("note_manager: current buffer has no file", vim.log.levels.WARN)
+    return
+  end
+  local atomic_tag = M.config.get().atomic_tag or "atomic"
+  local stem = (path:match("([^/]+)$") or path):gsub("%.[^%.]+$", "")
+
+  local function perform(title)
+    title = vim.trim(title or "")
+    if title == "" then
+      return
+    end
+    if title ~= stem then
+      require("note-manager.rename").rename({ path = path, new_name = title })
+    end
+    local b = vim.api.nvim_get_current_buf()
+    require("note-manager.frontmatter").add_tag(b, atomic_tag)
+    after_edit(b, true)
+    vim.notify("note_manager: atomic — " .. title)
+  end
+
+  if opts.title and opts.title ~= "" then
+    perform(opts.title)
+  else
+    vim.ui.input({ prompt = "Atomic title (a claim): ", default = stem }, function(input)
+      if input and vim.trim(input) ~= "" then
+        perform(input)
+      end
+    end)
+  end
+end
+
 -- Register commands as soon as the module is required, so that a
 -- module-only install (e.g. a symlink of just lua/note-manager)
 -- still gets :NoteFind without plugin/ being on 'runtimepath'.
@@ -469,5 +616,6 @@ require("note-manager.cmp").register()
 require("note-manager.history").setup()
 require("note-manager.dashboard").setup()
 require("note-manager.breadcrumb").setup()
+require("note-manager.props").setup()
 
 return M

@@ -57,6 +57,24 @@ T.test("counts broken link targets", function()
   cleanup(dir)
 end)
 
+T.test("counts split candidates and unextracted references", function()
+  local dir = tmpdir()
+  local big = { "# Big" }
+  for i = 1, 500 do
+    big[#big + 1] = "line " .. i .. " with enough text to exceed the size threshold"
+  end
+  write(dir, "Big.md", big)
+  write(dir, "Small.md", { "# Small" })
+  write(dir, "Unref.md", { "---", "tags: [reference/unextracted]", "---", "# U" })
+
+  health.invalidate()
+  local m = health.metrics(dir)
+  T.truthy(m.split >= 1, "the big note is a split candidate")
+  T.eq(m.unextracted, 1)
+
+  cleanup(dir)
+end)
+
 T.test("ignores image links for auto-hub candidates", function()
   local dir = tmpdir()
   -- A gallery of image embeds is not a hub.

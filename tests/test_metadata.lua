@@ -91,3 +91,24 @@ T.test("splits comma scalars for tags (but not aliases)", function()
   T.eq(tags_of("---\ntags: music, todo\n---\n"), { "music", "todo" })
   T.eq(aliases("---\naliases: Foo, Bar\n---\n"), { "Foo, Bar" })
 end)
+
+T.test("parses scalar and list properties", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  local path = dir .. "/note.md"
+  vim.fn.writefile({
+    "---",
+    "due: 2026-01-01",
+    "interval: 3",
+    "context: [home, desk]",
+    "tags: [music]",
+    "---",
+    "# body",
+  }, path)
+  local props = metadata.read(path).properties
+  T.eq(props.due, "2026-01-01")
+  T.eq(props.interval, "3")
+  T.eq(props.context, { "home", "desk" })
+  T.eq(props.tags, { "music" })
+  vim.fn.delete(dir, "rf")
+end)

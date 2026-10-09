@@ -204,6 +204,18 @@ function M.clear(root)
   M.save(root)
 end
 
+---Drop a single note from the history.
+---@param root string
+---@param rel string
+function M.forget(root, rel)
+  local data = M.load(root)
+  if data.files[rel] then
+    data.files[rel] = nil
+    dirty[root] = true
+    M.save(root)
+  end
+end
+
 ---Root + vault-relative path for a buffer, when it is a trackable note.
 ---@param bufnr integer|nil
 ---@return string|nil root

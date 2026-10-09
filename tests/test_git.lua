@@ -95,3 +95,14 @@ T.test("reports git index hashes, status and grep hits", function()
   end
   T.truthy(found, "grep found tracked.md")
 end)
+
+T.test("excludes tracked files deleted from the working tree", function()
+  setup()
+  vim.fn.delete(repo .. "/tracked.md")
+  local rels = {}
+  for _, f in ipairs(git.files({ root = repo, exclude = { "%.obsidian/" } })) do
+    rels[f.rel] = true
+  end
+  T.falsy(rels["tracked.md"], "deleted-but-tracked file is not listed")
+  T.truthy(rels["uncommitted.md"], "other files still listed")
+end)

@@ -145,10 +145,60 @@ local function parse_list(body, keys, opts)
   return values
 end
 
----Read note metadata: frontmatter `aliases` and `tags`.
+---Parse all frontmatter keys into a property map. Scalars become strings;
+---block/inline lists become string arrays.
+---@param body string[]
+---@return table<string, string|string[]>
+local function parse_properties(body)
+  local props = {}
+  local i = 1
+  while i <= #body do
+    local key, rest = body[i]:match("^([%w_%-%.]+)%s*:%s*(.*)$")
+    if key then
+      local k = key:lower()
+      if rest == "" then
+        local list, j = {}, i + 1
+        while j <= #body do
+          local item = body[j]:match("^%s*%-%s*(.*)$")
+          if not item then
+            break
+          end
+          local value = strip_quotes(strip_comment(item))
+          if value ~= "" then
+            list[#list + 1] = value
+          end
+          j = j + 1
+        end
+        props[k] = list
+        i = j
+      else
+        local value = trim(strip_comment(rest))
+        if value:sub(1, 1) == "[" and value:sub(-1) == "]" then
+          local list = {}
+          for _, part in ipairs(split_inline_list(value:sub(2, -2))) do
+            local item = strip_quotes(part)
+            if item ~= "" then
+              list[#list + 1] = item
+            end
+          end
+          props[k] = list
+        else
+          props[k] = strip_quotes(value)
+        end
+        i = i + 1
+      end
+    else
+      i = i + 1
+    end
+  end
+  return props
+end
+
+---Read note metadata: frontmatter `aliases`, `tags`, and all scalar/list
+---properties.
 ---@param path string
 ---@param opts table|nil { alias_keys, tag_keys, max_lines }
----@return table { aliases = string[], tags = string[] }
+---@return table { aliases = string[], tags = string[], properties = table }
 function M.read(path, opts)
   opts = opts or {}
   local max_lines = opts.max_lines or 60
@@ -157,16 +207,17 @@ function M.read(path, opts)
 
   local ok, lines = pcall(vim.fn.readfile, path, "", max_lines)
   if not ok or type(lines) ~= "table" then
-    return { aliases = {}, tags = {} }
+    return { aliases = {}, tags = {}, properties = {} }
   end
 
   local body = frontmatter_body(lines)
   if not body then
-    return { aliases = {}, tags = {} }
+    return { aliases = {}, tags = {}, properties = {} }
   end
   return {
     aliases = parse_list(body, alias_keys),
     tags = parse_list(body, tag_keys, { split_commas = true }),
+    properties = parse_properties(body),
   }
 end
 

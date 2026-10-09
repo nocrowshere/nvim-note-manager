@@ -6,7 +6,7 @@
 -- status); non-git vaults fall back to mtime/size.
 local M = {}
 
-local VERSION = 2
+local VERSION = 3
 local DIR = ".note-manager"
 local FILE = "cache.mpack"
 
@@ -76,6 +76,17 @@ end
 ---@param root string
 function M.clear(root)
   os.remove(M.path(root))
+end
+
+---Drop a single note's entry from the cache.
+---@param root string
+---@param rel string
+function M.forget(root, rel)
+  local data = M.load(root)
+  if data and data.files and data.files[rel] then
+    data.files[rel] = nil
+    M.save(root, data)
+  end
 end
 
 ---Add the cache directory to the vault's .gitignore (once).

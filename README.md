@@ -446,6 +446,35 @@ It reports orphans, notes with no outbound links, broken link targets, untagged
 and stale notes, and **auto-hub candidates** — notes that link to many other
 notes (image embeds don't count) and would make good `#index` hubs.
 
+## Review (spaced repetition)
+
+Every note is a review candidate (any note is "fleeting"), except those tagged
+`#complete` or `#index` (config `review_exclude_tags`). A note with no `due`
+counts as due now.
+
+- `:NoteReview` opens a picker of up to 10 due notes (oldest first).
+- `:NoteRate hard|medium|easy` schedules the current note: sets `due`
+  (`today + interval`), `interval`, `reps` in the frontmatter (1 / 3 / 7 days by
+  default).
+- `:NoteRate complete` adds the `#complete` tag (reject; leaves the queue).
+
+The scheduling keys (`due`, `interval`, `reps`) are concealed in the editor
+(config `hide_review_props`), so the frontmatter stays tidy.
+
+To retire a note for good, `:NoteRemove` deletes the file and purges it from the
+cache/history (`:NoteRemove!` skips the confirmation).
+
+**Reference notes** (analyses, literature) are excluded from the queue — tag
+them `#reference`, and `#reference/unextracted` while they still need mining.
+Find them with `:NoteFind #reference/unextracted`, pull ideas out with
+`:NoteExtract`, then drop the marker (`:NoteUntag reference/unextracted`, or
+`:NoteRetag reference/unextracted reference`). `:NoteTag` / `:NoteUntag` /
+`:NoteRetag` edit the current note's tags and refresh the caches.
+
+**Atomic notes** — `:NoteAtomic [title]` promotes the current note: it renames
+it to a claim (you're prompted, defaulting to the current name) and tags it
+`#atomic`. Use `:NoteExtract` to split a note into atomic pieces.
+
 ## Configuration
 
 ```lua
@@ -497,6 +526,14 @@ require("note-manager").setup({
   auto_hub_min_links = 8,                  -- auto-hub candidate threshold
   health_top = 5,                          -- auto-hub candidates shown
   stale_days = 90,                         -- "stale" = untouched this many days
+  review = true,                           -- spaced-repetition review queue
+  review_picker_limit = 10,                -- notes shown in :NoteReview
+  review_exclude_tags = { "complete", "index", "reference" },
+  review_intervals = { hard = 1, medium = 3, easy = 7 },  -- days
+  hide_review_props = true,                -- conceal due/interval/reps
+  atomic_tag = "atomic",                   -- tag added by :NoteAtomic
+  reference_marker = "reference/unextracted",  -- unextracted reference tag
+  split_min_bytes = 4000,                  -- notes this big are split candidates
 
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {

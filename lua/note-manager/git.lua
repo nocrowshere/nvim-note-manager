@@ -224,7 +224,13 @@ function M.files(opts)
     if is_excluded(rel, exclude) then
       return
     end
-    files[#files + 1] = { rel = rel, path = root .. "/" .. rel }
+    local path = root .. "/" .. rel
+    if vim.fn.filereadable(path) == 0 then
+      -- Tracked in the index but gone from the working tree (unstaged delete
+      -- or rename): never list a file that does not exist.
+      return
+    end
+    files[#files + 1] = { rel = rel, path = path }
   end
 
   local stdout = run({
