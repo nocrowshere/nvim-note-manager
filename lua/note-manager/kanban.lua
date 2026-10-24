@@ -8,6 +8,8 @@ local M = {}
 
 -- The open floating board (nil when closed).
 local ui = nil
+-- The open subtask popup (nil when closed).
+local sub = nil
 
 local function config()
   return require("note-manager.config").get()
@@ -1133,6 +1135,7 @@ local function help_action()
     "e       edit card",
     "d       delete card",
     "c       create child board",
+    "s       card subtasks",
     "o       open in markdown",
     "x       toggle tired mode (dim hard cards)",
     "R       reload from disk",
@@ -1171,6 +1174,294 @@ local function help_action()
   end
 end
 
+-- ---------------------------------------------------------------------------
+-- Subtask popup
+-- ---------------------------------------------------------------------------
+
+local function sub_close()
+  if not sub then
+    return
+  end
+  local win, buf = sub.win, sub.buf
+  sub = nil
+  if win and vim.api.nvim_win_is_valid(win) then
+    pcall(vim.api.nvim_win_close, win, true)
+  end
+  if buf and vim.api.nvim_buf_is_valid(buf) then
+    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+  end
+end
+
+local function sub_render()
+  if not sub or not vim.api.nvim_win_is_valid(sub.win) then
+    return
+  end
+  local card = sub.card
+  if not card then
+    sub_close()
+    return
+  end
+  if #card.subtasks == 0 then
+    sub.row = 0
+  elseif sub.row < 1 then
+    sub.row = 1
+  elseif sub.row > #card.subtasks then
+    sub.row = #card.subtasks
+  end
+  local lines = {}
+  for _, task in ipairs(card.subtasks) do
+    lines[#lines + 1] = "[" .. (task.done and "x" or " ") .. "] " .. task.text
+  end
+  if #card.subtasks == 0 then
+    lines[#lines + 1] = "(no subtasks)"
+  end
+  lines[#lines + 1] = ""
+  lines[#lines + 1] = "j/k or h/t: move · n: toggle"
+  lines[#lines + 1] = "a: add · e: edit · d: delete · q: close"
+  local max_width = 24
+  for _, line in ipairs(lines) do
+    max_width = math.max(max_width, vim.fn.strdisplaywidth(line))
+  end
+  local width = math.min(max_width + 2, math.max(20, vim.o.columns - 6))
+  local text_width = math.max(1, width - 2)
+  for i, line in ipairs(lines) do
+    lines[i] = truncate(line, text_width)
+  end
+  local height = math.min(#lines, math.max(3, vim.o.lines - 6))
+  vim.bo[sub.buf].modifiable = true
+  vim.api.nvim_buf_set_lines(sub.buf, 0, -1, false, lines)
+  vim.bo[sub.buf].modifiable = false
+
+  local ns = sub.ns
+  vim.api.nvim_buf_clear_namespace(sub.buf, ns, 0, -1)
+  for i, task in ipairs(card.subtasks) do
+    local line = lines[i] or ""
+    if task.done then
+      vim.api.nvim_buf_set_extmark(sub.buf, ns, i - 1, 0, {
+        end_col = #line,
+        hl_group = "NoteKanbanDone",
+        priority = 10,
+      })
+    end
+    if i == sub.row then
+      vim.api.nvim_buf_set_extmark(sub.buf, ns, i - 1, 0, {
+        end_col = #line,
+        hl_group = "NoteKanbanCursor",
+        priority = 100,
+      })
+    end
+  end
+  if #card.subtasks == 0 then
+    local line = lines[1] or ""
+    vim.api.nvim_buf_set_extmark(sub.buf, ns, 0, 0, {
+      end_col = #line,
+      hl_group = "NoteKanbanEmpty",
+      priority = 10,
+    })
+  end
+  for i = #lines - 1, #lines do
+    local line = lines[i] or ""
+    vim.api.nvim_buf_set_extmark(sub.buf, ns, i - 1, 0, {
+      end_col = #line,
+      hl_group = "NoteKanbanEmpty",
+      priority = 10,
+    })
+  end
+  local row = math.max(0, math.floor((vim.o.lines - height - 2) / 2))
+  local col = math.max(0, math.floor((vim.o.columns - width - 2) / 2))
+  vim.api.nvim_win_set_config(sub.win, {
+    relative = "editor",
+    row = row,
+    col = col,
+    width = width,
+    height = height,
+    title = " Subtasks ",
+    title_pos = "center",
+  })
+  local line = sub.row > 0 and sub.row or 1
+  vim.api.nvim_win_set_cursor(sub.win, { line, 0 })
+end
+
+local function sub_save()
+  if not sub then
+    return
+  end
+  if not ui then
+    sub_close()
+    return
+  end
+  write_model()
+  redraw()
+  local col = ui.model.columns[sub.col]
+  local card = col and col.cards[sub.card_row]
+  if not card then
+    sub_close()
+    return
+  end
+  sub.card = card
+  if #card.subtasks == 0 then
+    sub.row = 0
+  else
+    sub.row = math.max(1, math.min(sub.row, #card.subtasks))
+  end
+  sub_render()
+end
+
+local function sub_current()
+  if not sub or not sub.card then
+    return nil
+  end
+  return sub.card.subtasks[sub.row]
+end
+
+local function sub_move(dy)
+  if not sub or not sub.card then
+    return
+  end
+  local n = #sub.card.subtasks
+  if n == 0 then
+    return
+  end
+  sub.row = math.max(1, math.min(sub.row + dy, n))
+  sub_render()
+end
+
+local function sub_toggle()
+  local task = sub_current()
+  if not task then
+    return
+  end
+  task.done = not task.done
+  sub_save()
+end
+
+local function sub_add()
+  if not sub then
+    return
+  end
+  vim.ui.input({ prompt = "New subtask: " }, function(input)
+    if not sub or input == nil then
+      return
+    end
+    input = vim.trim(input)
+    if input == "" or not sub.card then
+      return
+    end
+    sub.card.subtasks[#sub.card.subtasks + 1] = { text = input, done = false }
+    sub.row = #sub.card.subtasks
+    sub_save()
+  end)
+end
+
+local function sub_edit()
+  local task = sub_current()
+  if not task then
+    return
+  end
+  vim.ui.input({ prompt = "Edit subtask: ", default = task.text }, function(input)
+    if not sub or input == nil then
+      return
+    end
+    input = vim.trim(input)
+    if input == "" then
+      return
+    end
+    task.text = input
+    sub_save()
+  end)
+end
+
+local function sub_delete()
+  local task = sub_current()
+  if not task then
+    return
+  end
+  if vim.fn.confirm("Delete subtask?\n" .. task.text, "&Yes\n&No", 2) ~= 1 then
+    return
+  end
+  if not sub or not sub.card then
+    return
+  end
+  table.remove(sub.card.subtasks, sub.row)
+  if sub.row > #sub.card.subtasks then
+    sub.row = #sub.card.subtasks
+  end
+  sub_save()
+end
+
+local function sub_open()
+  if not ui then
+    return
+  end
+  local card = current_card()
+  if not card then
+    return
+  end
+  if sub then
+    sub_close()
+  end
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  vim.bo[buf].swapfile = false
+  vim.bo[buf].modifiable = false
+  vim.bo[buf].filetype = "note-manager-kanban"
+  sub = {
+    col = ui.col,
+    card_row = ui.row,
+    row = #card.subtasks > 0 and 1 or 0,
+    card = card,
+    buf = buf,
+    win = nil,
+    ns = vim.api.nvim_create_namespace("note-manager-kanban-subtasks"),
+  }
+  sub.win = vim.api.nvim_open_win(buf, true, {
+    relative = "editor",
+    style = "minimal",
+    border = "rounded",
+    row = 1,
+    col = 1,
+    width = 30,
+    height = 5,
+    title = " Subtasks ",
+    title_pos = "center",
+    zindex = 60,
+  })
+  vim.wo[sub.win].wrap = false
+  vim.wo[sub.win].scrolloff = 0
+  vim.wo[sub.win].sidescrolloff = 0
+  local win = sub.win
+  vim.api.nvim_create_autocmd("WinClosed", {
+    pattern = tostring(win),
+    once = true,
+    callback = function()
+      if sub and sub.win == win then
+        sub = nil
+      end
+    end,
+  })
+  local function map(lhs, rhs, desc)
+    vim.keymap.set("n", lhs, rhs, {
+      buffer = buf,
+      nowait = true,
+      silent = true,
+      desc = desc,
+    })
+  end
+  map("j", function() sub_move(1) end, "Next subtask")
+  map("h", function() sub_move(1) end, "Next subtask")
+  map("<Down>", function() sub_move(1) end, "Next subtask")
+  map("k", function() sub_move(-1) end, "Previous subtask")
+  map("t", function() sub_move(-1) end, "Previous subtask")
+  map("<Up>", function() sub_move(-1) end, "Previous subtask")
+  map("n", sub_toggle, "Toggle subtask")
+  map("a", sub_add, "Add subtask")
+  map("e", sub_edit, "Edit subtask")
+  map("d", sub_delete, "Delete subtask")
+  map("q", sub_close, "Close subtasks")
+  map("<Esc>", sub_close, "Close subtasks")
+  sub_render()
+end
+
 local function set_keymaps(buf)
   local function map(lhs, rhs, desc)
     vim.keymap.set("n", lhs, rhs, { buffer = buf, nowait = true, silent = true, desc = desc })
@@ -1188,6 +1479,7 @@ local function set_keymaps(buf)
   map("e", edit_action, "Edit card")
   map("d", delete_action, "Delete card")
   map("c", child_action, "Create child board")
+  map("s", sub_open, "Card subtasks")
   map("o", open_card_action, "Open in markdown")
   map("x", tired_action, "Toggle tired mode")
   map("R", reload_action, "Reload")
@@ -1263,6 +1555,9 @@ function M.open(path)
     callback = function()
       if ui and ui.win == win then
         ui = nil
+        if sub then
+          sub_close()
+        end
       end
     end,
   })
@@ -1273,6 +1568,9 @@ end
 
 ---Close the floating board, if open.
 function M.close()
+  if sub then
+    sub_close()
+  end
   if not ui then
     return
   end

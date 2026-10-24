@@ -523,11 +523,17 @@ Board keys:
     e       edit card
     d       delete card
     c       create a child board from the card
+    s       card subtasks (popup)
     o       open the board file at the card
     x       tired mode (dim hard cards, highlight #e)
     R       reload from disk
     q       close
     ?       help
+
+Press `s` on a card for its inline subtasks. In the popup, `j`/`k` or `h`/`t`
+move, `n` toggles, `a` adds, `e` edits, `d` deletes, and `q` closes. Changes
+save immediately; the card shows the new done/total. `o` still opens the
+markdown for full editing.
 
 Moving a card into the 'kanban_done_column' (default `Done`) marks it done;
 moving out clears it. Every board action writes the file immediately. Boards

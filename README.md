@@ -553,11 +553,17 @@ vim.keymap.set("n", "<leader>ok", ":NoteKanban<CR>",
 | `n` | toggle done |
 | `a` / `e` / `d` | add / edit / delete card |
 | `c` | create a child board from the card |
+| `s` | card subtasks (popup) |
 | `o` | open the board file at the card |
 | `x` | tired mode (dim hard cards, highlight `#e`) |
 | `R` | reload from disk |
 | `q` / `<Esc>` | close |
 | `?` | help |
+
+`s` on a card opens its inline subtasks in a small popup: `j`/`k` or `h`/`t`
+move, `n` toggles, `a` adds, `e` edits, `d` deletes, and `q` closes. Changes
+save immediately and the card's `done/total` updates. `o` still opens the
+markdown for full editing.
 
 Moving a card into the `Done` column marks it done; moving out clears it.
 Every board action saves immediately. Boards are excluded from review

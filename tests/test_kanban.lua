@@ -394,6 +394,80 @@ T.test("hides board tags and colours the task text", function()
   cleanup(dir)
 end)
 
+T.test("edits inline subtasks from the popup", function()
+  local dir = tmpdir()
+  local path = dir .. "/Kanban.md"
+  write(dir, "Kanban.md", {
+    "---",
+    "tags: [kanban]",
+    "---",
+    "# Kanban",
+    "",
+    "## Todo",
+    "- [ ] card #p",
+    "    - [ ] one",
+    "    - [x] two",
+    "## Done",
+  })
+
+  local old_input, old_confirm = vim.ui.input, vim.fn.confirm
+  local board
+  local ok, err = pcall(function()
+    board = kanban.open(path)
+    local function feed(keys)
+      vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "x", false)
+    end
+
+    feed("s")
+    T.truthy(vim.api.nvim_get_current_buf() ~= board, "popup focused")
+    T.eq(vim.api.nvim_win_get_config(0).relative, "editor")
+    local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+    T.truthy(lines[1]:find("[ ] one", 1, true), "first subtask")
+    T.truthy(lines[2]:find("[x] two", 1, true), "done subtask")
+
+    feed("n")
+    local saved = table.concat(vim.fn.readfile(path), "\n")
+    T.truthy(saved:find("    - [x] one", 1, true), "toggle saved")
+    local board_line = vim.api.nvim_buf_get_lines(board, 1, 2, false)[1]
+    T.truthy(board_line:find("2/2", 1, true), "card progress updated")
+
+    feed("j")
+    T.eq(vim.api.nvim_win_get_cursor(0)[1], 2, "moved to second subtask")
+
+    vim.ui.input = function(_, cb)
+      cb("three")
+    end
+    feed("a")
+    saved = table.concat(vim.fn.readfile(path), "\n")
+    T.truthy(saved:find("    - [ ] three", 1, true), "add saved")
+
+    vim.ui.input = function(_, cb)
+      cb("three edited")
+    end
+    feed("e")
+    saved = table.concat(vim.fn.readfile(path), "\n")
+    T.truthy(saved:find("    - [ ] three edited", 1, true), "edit saved")
+
+    vim.fn.confirm = function()
+      return 1
+    end
+    feed("d")
+    saved = table.concat(vim.fn.readfile(path), "\n")
+    T.truthy(not saved:find("three edited", 1, true), "delete saved")
+
+    feed("q")
+    T.eq(vim.api.nvim_get_current_buf(), board, "back on the board")
+    kanban.close()
+  end)
+  vim.ui.input = old_input
+  vim.fn.confirm = old_confirm
+  pcall(kanban.close)
+  cleanup(dir)
+  if not ok then
+    error(err)
+  end
+end)
+
 T.test("tired mode dims combined hard tags", function()
   local dir = tmpdir()
   local path = dir .. "/Kanban.md"
