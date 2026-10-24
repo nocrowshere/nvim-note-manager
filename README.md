@@ -29,6 +29,8 @@ An Obsidian replacement for Neovim, built one feature at a time.
   live recent list in a note.
 - Breadcrumbs of the `#index` notes a note belongs to, plus a vault-health
   dashboard block.
+- Kanban boards as plain Markdown, with a floating column grid for moving,
+  adding, editing and completing cards.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
 - Open results in the current window, a split, a vsplit, or a tab.
 
@@ -475,6 +477,93 @@ Find them with `:NoteFind #reference/unextracted`, pull ideas out with
 it to a claim (you're prompted, defaulting to the current name) and tags it
 `#atomic`. Use `:NoteExtract` to split a note into atomic pieces.
 
+## Kanban
+
+Boards are plain Markdown notes tagged `#kanban`; the floating board is a view
+over the file, so hand edits and external tools keep working.
+
+```markdown
+---
+tags: [kanban]
+---
+# Game Kanban
+
+> Part of [[Game]]
+
+## Backlog
+
+## Todo
+- [ ] Ship the demo #ph
+    - [ ] fix the crash
+- [ ] Write the dialogue #e
+- [ ] Triage the crash reports #p
+
+## Doing
+
+## Waiting
+
+## Done
+- [x] Set up the project
+```
+
+- `##` headings are columns. Any names work — add `## Bugs`, `## Polish`, etc.
+- `- [ ]` / `- [x]` are cards; indented checkboxes are subtasks.
+- `#e` = easy (good when tired), `#h` = hard/long; neither = normal.
+- `#p` = priority. Priority cards always sit at the top of their column; the
+  next board edit writes that order.
+- Tags combine: `#pe`, `#ph`, `#hp`, `#ep` (priority + effort, either order),
+  or use them separately (`#p #e`).
+- The board view hides the `#p`/`#e`/`#h` tags; the task text carries the
+  meaning instead: easy = blue, hard = amber, priority = bold, priority-only =
+  bold red. Combined priority/effort tags get the effort colour plus bold.
+  The markdown keeps the tags, and `e`/`o` show them. Set
+  `kanban_hide_tags = false` to show the tags in the board. Override
+  `NoteKanbanTextEasy`, `NoteKanbanTextHard`, `NoteKanbanTextPriority`, and
+  `NoteKanbanTextBold` to adjust the colours.
+- A card linking a child board (`[[Child Board]]`) shows roll-up progress.
+- The back-link and everything before the first column heading are preserved
+  when the board is rewritten.
+
+### Commands
+
+- `:NoteKanban` — open the board for the current note: a linked `#kanban` note,
+  else the nearest `Kanban.md`, else a picker of boards.
+- `:NoteKanbanNew [name]` — create `<Note> Kanban.md` next to the note (or
+  `<name>.md`), link both ways, and open it. The `[[Board]]` link goes at the
+  cursor, or as a bullet under a `## Tasks` / `## Kanban` heading.
+- `:NoteKanbanChild [name]` — with the cursor on a card, create a child board
+  (default `<card> Kanban.md`) next to the parent and replace the card with a
+  link to it.
+
+For example, in markdown buffers:
+
+```lua
+vim.keymap.set("n", "<leader>ok", ":NoteKanban<CR>",
+  { desc = "Open kanban board.", buffer = 0 })
+```
+
+### Board keys
+
+| Key | Action |
+| --- | --- |
+| `j` / `k` | previous / next column |
+| `h` / `t` | next / previous card |
+| `J` / `K` | move card left / right |
+| `H` / `T` | move card down / up |
+| `n` | toggle done |
+| `a` / `e` / `d` | add / edit / delete card |
+| `c` | create a child board from the card |
+| `o` | open the board file at the card |
+| `x` | tired mode (dim hard cards, highlight `#e`) |
+| `R` | reload from disk |
+| `q` / `<Esc>` | close |
+| `?` | help |
+
+Moving a card into the `Done` column marks it done; moving out clears it.
+Every board action saves immediately. Boards are excluded from review
+(`review_exclude_tags` includes `kanban`). For work categories, keep state
+columns and tag cards `#bug` / `#polish`, or use category columns — both work.
+
 ## Configuration
 
 ```lua
@@ -528,12 +617,17 @@ require("note-manager").setup({
   stale_days = 90,                         -- "stale" = untouched this many days
   review = true,                           -- spaced-repetition review queue
   review_picker_limit = 10,                -- notes shown in :NoteReview
-  review_exclude_tags = { "complete", "index", "reference" },
+  review_exclude_tags = { "complete", "index", "reference", "kanban" },
   review_intervals = { hard = 1, medium = 3, easy = 7 },  -- days
   hide_review_props = true,                -- conceal due/interval/reps
   atomic_tag = "atomic",                   -- tag added by :NoteAtomic
   reference_marker = "reference/unextracted",  -- unextracted reference tag
   split_min_bytes = 4000,                  -- notes this big are split candidates
+  kanban_tag = "kanban",                   -- tag marking a kanban board
+  kanban_columns = { "Backlog", "Todo", "Doing", "Waiting", "Done" },
+  kanban_heading_level = 2,                -- heading level used for columns
+  kanban_done_column = "Done",             -- moving here marks a card done
+  kanban_hide_tags = true,                 -- hide #p/#e/#h in the board view
 
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {
@@ -560,6 +654,13 @@ require("note-manager").setup({
   `resolve_image_path` for image.nvim's markdown integration.
 - `require("note-manager").paste_image(opts)` — paste a clipboard
   image and insert its embed. `opts` may contain `name`, `dir`, and `command`.
+- `require("note-manager").kanban(opts)` — open the current note's
+  board (or the board picker).
+- `require("note-manager").kanban_new(opts)` — create and open a
+  board; `opts.name` overrides the default `<Note> Kanban`.
+- `require("note-manager").kanban_child(opts)` — create a child board
+  from the cursor card (or the current card in the open board); `opts.name`
+  overrides the default `<card> Kanban`.
 - `require("note-manager").debug_metadata(path)` — show parsed
   frontmatter aliases/tags.
 

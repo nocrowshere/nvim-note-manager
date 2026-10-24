@@ -188,6 +188,22 @@ function M.register_commands()
       title = (cmd.args ~= "" and cmd.args) or nil,
     })
   end, { nargs = "?", desc = "Promote the current note to an atomic note" })
+
+  vim.api.nvim_create_user_command("NoteKanban", function()
+    require("note-manager").kanban()
+  end, { desc = "Open the kanban board for the current note" })
+
+  vim.api.nvim_create_user_command("NoteKanbanNew", function(cmd)
+    require("note-manager").kanban_new({
+      name = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Create a kanban board linked to the current note" })
+
+  vim.api.nvim_create_user_command("NoteKanbanChild", function(cmd)
+    require("note-manager").kanban_child({
+      name = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Create a child kanban board from the card on this line" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -604,6 +620,50 @@ function M.atomic(opts)
       end
     end)
   end
+end
+
+---Open the kanban board for the current note (linked board → nearest
+---Kanban.md → picker of `#kanban` boards).
+---@param opts table|nil { root?, telescope? }
+function M.kanban(opts)
+  ensure_setup()
+  local kanban = require("note-manager.kanban")
+  local open_path = kanban.is_open() and kanban.current_path() or nil
+  local path = kanban.resolve()
+  if open_path and (not path or path == open_path) then
+    kanban.focus()
+    return open_path
+  end
+  if path then
+    kanban.open(path)
+    return path
+  end
+  kanban.pick(opts or {})
+  return nil
+end
+
+---Create a kanban board linked from the current note, then open it.
+---@param opts table|nil { name? }
+function M.kanban_new(opts)
+  ensure_setup()
+  local kanban = require("note-manager.kanban")
+  local path = kanban.create({ name = (opts or {}).name })
+  if path then
+    kanban.open(path)
+  end
+  return path
+end
+
+---Create a child board from the card on the cursor line, then open it.
+---@param opts table|nil { name? }
+function M.kanban_child(opts)
+  ensure_setup()
+  local kanban = require("note-manager.kanban")
+  local path = kanban.child({ name = (opts or {}).name })
+  if path then
+    kanban.open(path)
+  end
+  return path
 end
 
 -- Register commands as soon as the module is required, so that a

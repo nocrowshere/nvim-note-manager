@@ -17,6 +17,7 @@ CONTENTS                                                  *note_manager-contents
  12. Rename .............................. |note_manager-rename|
  13. New notes ........................... |note_manager-new|
  14. Completion .......................... |note_manager-completion|
+ 15. Kanban .............................. |note_manager-kanban|
 
 ==============================================================================
 1. INTRODUCTION                                        *note_manager-intro*
@@ -177,6 +178,22 @@ available; alternatively put the whole repository on 'runtimepath'.
     Promote the current note to an atomic note: prompt for a title (a claim),
     rename the note to it, and tag it 'atomic_tag'.
 
+:NoteKanban                                               *:NoteKanban*
+
+    Open the board for the current note: a linked '#kanban' note, else the
+    nearest `Kanban.md`, else a picker of boards.
+
+:NoteKanbanNew                                         *:NoteKanbanNew*
+
+    Create `<Note> Kanban.md` next to the current note (or `<name>.md` with an
+    argument), link both ways, and open it. The `[[Board]]` link is inserted
+    at the cursor, or as a bullet under a `## Tasks` / `## Kanban` heading.
+
+:NoteKanbanChild                                     *:NoteKanbanChild*
+
+    With the cursor on a card, create a child board (default
+    `<card> Kanban.md`) next to the parent and replace the card with a link.
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 
@@ -245,12 +262,17 @@ Use telescope's own keys for multi-select, etc.
       stale_days = 90,
       review = true,                         -- spaced-repetition review queue
       review_picker_limit = 10,
-      review_exclude_tags = { "complete", "index", "reference" },
+      review_exclude_tags = { "complete", "index", "reference", "kanban" },
       review_intervals = { hard = 1, medium = 3, easy = 7 },
       hide_review_props = true,
       atomic_tag = "atomic",
       reference_marker = "reference/unextracted",
       split_min_bytes = 4000,
+      kanban_tag = "kanban",
+      kanban_columns = { "Backlog", "Todo", "Doing", "Waiting", "Done" },
+      kanban_heading_level = 2,
+      kanban_done_column = "Done",
+      kanban_hide_tags = true,
       telescope = {},                        -- merged into pickers.new({})
     })
 <
@@ -444,5 +466,80 @@ Frontmatter tags are completed too. While editing a `tags:` block list
 (`- tag`), a flow list (`[tag, ...]`) or a scalar value, candidates are the
 tags already used across the vault; the surrounding `-`, `[` and `,` are left
 in place. Disable with 'tag_completion'.
+
+==============================================================================
+15. KANBAN                                         *note_manager-kanban*
+
+Boards are plain Markdown notes tagged '#kanban'. The floating grid is a view
+over the file; everything before the first column heading (frontmatter, title,
+the `> Part of [[...]]` back-link) is preserved on every write. >
+
+    ---
+    tags: [kanban]
+    ---
+    # Game Kanban
+
+    > Part of [[Game]]
+
+    ## Backlog
+
+    ## Todo
+    - [ ] Ship the demo #ph
+        - [ ] fix the crash
+    - [ ] Write the dialogue #e
+    - [ ] Triage the crash reports #p
+
+    ## Doing
+
+    ## Done
+    - [x] Set up the project
+<
+`##` headings are columns (any names), `- [ ]` / `- [x]` are cards, and
+indented checkboxes are subtasks. `#e` marks easy work (good when tired),
+`#h` hard or long work, and `#p` priority. Priority cards always sit at the
+top of their column; the next board edit writes that order. Tags combine as
+`#pe`, `#ph`, `#hp` or `#ep` (in either order), or can be written separately
+(`#p #e`). Tags must be whitespace-separated.
+
+The board view hides the `#p`/`#e`/`#h` tags. The task text carries the
+meaning instead: easy is blue, hard amber, priority bold, and priority-only
+bold red. Combined priority/effort tags get the effort colour plus bold. The
+markdown keeps the tags, and `e`/`o` show them. Set 'kanban_hide_tags' to
+false to show the tags in the board. Override the `NoteKanbanTextEasy`,
+`NoteKanbanTextHard`, `NoteKanbanTextPriority` and `NoteKanbanTextBold`
+highlights to adjust the colours.
+
+A card linking a child board shows roll-up progress. Work categories can be
+tags (`#bug`, `#polish`) or extra columns.
+
+Board keys:
+
+    j / k   previous / next column
+    h / t   next / previous card
+    J / K   move card left / right
+    H / T   move card down / up
+    n       toggle done
+    a       add card
+    e       edit card
+    d       delete card
+    c       create a child board from the card
+    o       open the board file at the card
+    x       tired mode (dim hard cards, highlight #e)
+    R       reload from disk
+    q       close
+    ?       help
+
+Moving a card into the 'kanban_done_column' (default `Done`) marks it done;
+moving out clears it. Every board action writes the file immediately. Boards
+are excluded from review because 'review_exclude_tags' includes `kanban`.
+
+|:NoteKanban| opens the board; |:NoteKanbanNew| creates one linked from the
+current note; |:NoteKanbanChild| creates a child board from the cursor card.
+
+For example, a buffer-local markdown mapping: >
+
+    vim.keymap.set("n", "<leader>ok", ":NoteKanban<CR>",
+      { desc = "Open kanban board.", buffer = 0 })
+<
 
 vim:tw=78:ts=8:ft=help:norl:

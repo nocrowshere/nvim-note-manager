@@ -100,7 +100,7 @@ M.defaults = {
   -- Spaced-repetition review queue.
   review = true,
   review_picker_limit = 10,
-  review_exclude_tags = { "complete", "index", "reference" },
+  review_exclude_tags = { "complete", "index", "reference", "kanban" },
   review_intervals = { hard = 1, medium = 3, easy = 7 }, -- days
   review_date_format = "%Y-%m-%d",
   -- Conceal the review keys (due/interval/reps) in the frontmatter.
@@ -114,6 +114,14 @@ M.defaults = {
   reference_tag = "reference",
   -- Notes at least this many bytes long are split candidates.
   split_min_bytes = 4000,
+  -- Kanban boards.
+  kanban_tag = "kanban",
+  kanban_columns = { "Backlog", "Todo", "Doing", "Waiting", "Done" },
+  kanban_heading_level = 2,
+  -- Moving a card into this column marks it done; moving out clears it.
+  kanban_done_column = "Done",
+  -- Hide #p/#e/#h tags in the board view (the file keeps them).
+  kanban_hide_tags = true,
   -- Extra options merged into telescope's pickers.new({ ... }).
   telescope = {},
 }
