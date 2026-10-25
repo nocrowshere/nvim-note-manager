@@ -100,7 +100,9 @@ M.defaults = {
   -- Spaced-repetition review queue.
   review = true,
   review_picker_limit = 10,
-  review_exclude_tags = { "complete", "index", "reference", "kanban" },
+  review_exclude_tags = { "complete", "index", "reference", "kanban", "todo" },
+  -- A note tagged todo is still being worked on; it stays out of review.
+  todo_tag = "todo",
   review_intervals = { hard = 1, medium = 3, easy = 7 }, -- days
   review_date_format = "%Y-%m-%d",
   -- Conceal the review keys (due/interval/reps) in the frontmatter.

@@ -88,6 +88,7 @@ function M.create(opts)
     vim.cmd("edit " .. vim.fn.fnameescape(path))
   end
   require("note-manager.complete").invalidate()
+  require("note-manager.tasks").invalidate()
   vim.notify(("note_manager: created %s"):format(vim.fn.fnamemodify(path, ":.")))
   return path
 end

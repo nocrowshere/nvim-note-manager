@@ -153,6 +153,7 @@ local function invalidate()
   require("note-manager.complete").invalidate()
   require("note-manager.maps").invalidate()
   require("note-manager.health").invalidate()
+  require("note-manager.tasks").invalidate()
 end
 
 local function save(bufnr)
@@ -507,6 +508,111 @@ function M.resolve(bufnr)
     end
   end
   return nil
+end
+
+---Boards relevant to a note: itself, the open board, or boards it links to.
+---No nearest-Kanban fallback and no global board list.
+---@param bufnr integer|nil
+---@return string[]
+function M.boards_for_note(bufnr)
+  bufnr = bufnr or vim.api.nvim_get_current_buf()
+  if ui and vim.api.nvim_get_current_buf() == ui.buf and vim.api.nvim_win_is_valid(ui.win) then
+    return { ui.path }
+  end
+
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  if path == "" then
+    return {}
+  end
+
+  for _, t in ipairs(require("note-manager.metadata").read(path).tags or {}) do
+    if is_kanban(t) then
+      return { path }
+    end
+  end
+  local base = basename(path)
+  if base == "Kanban.md" or base == "kanban.md" then
+    return { path }
+  end
+
+  local root = root_for(bufnr)
+  local boards = M.boards(root)
+  if #boards == 0 then
+    return {}
+  end
+  local by_path = {}
+  for _, b in ipairs(boards) do
+    by_path[b.path] = true
+  end
+
+  local links = require("note-manager.links")
+  local ctx = links.context(bufnr, root)
+  local index = require("note-manager.index")
+  local out, seen = {}, {}
+  for _, link in ipairs(links.links_in_buffer(bufnr)) do
+    if link.file and link.file ~= "" then
+      for _, candidate in ipairs(index.resolve(ctx.index, link.file, ctx.current_dir)) do
+        if by_path[candidate] and not seen[candidate] then
+          seen[candidate] = true
+          out[#out + 1] = candidate
+        end
+      end
+    end
+  end
+  table.sort(out)
+  return out
+end
+
+---Card text as shown in the board (display text, board tags hidden).
+---@param text string
+---@return string
+function M.card_view(text)
+  return board_view_text(display_text(text))
+end
+
+---Open, not-done cards from a board, in column order.
+---@param path string
+---@return table[]
+function M.open_cards(path)
+  local ok, lines = pcall(vim.fn.readfile, path)
+  if not ok then
+    return {}
+  end
+  local model = M.normalize(M.parse(lines))
+  local done_col = (config().kanban_done_column or "Done"):lower()
+  local board = stem(basename(path))
+  local out = {}
+  for ci, col in ipairs(model.columns) do
+    if col.name:lower() ~= done_col then
+      for ri, card in ipairs(col.cards) do
+        if not card.done then
+          local f = flags(display_text(card.text))
+          local done, total = 0, #(card.subtasks or {})
+          for _, step in ipairs(card.subtasks or {}) do
+            if step.done then
+              done = done + 1
+            end
+          end
+          out[#out + 1] = {
+            path = path,
+            board = board,
+            column = col.name,
+            col = ci,
+            row = ri,
+            lnum = card.lnum,
+            text = M.card_view(card.text),
+            raw = card.text,
+            priority = f.p,
+            easy = f.e,
+            hard = f.h,
+            subtasks_done = done,
+            subtasks_total = total,
+          }
+        end
+      end
+    end
+  end
+  return out
 end
 
 -- ---------------------------------------------------------------------------
@@ -1490,8 +1596,10 @@ end
 
 ---Open a board in a floating grid.
 ---@param path string
+---@param opts table|nil { col?, row? }
 ---@return integer|nil buffer
-function M.open(path)
+function M.open(path, opts)
+  opts = opts or {}
   if ui then
     M.close()
   end
@@ -1511,10 +1619,15 @@ function M.open(path)
   vim.bo[buf].filetype = "note-manager-kanban"
   local dir = vim.fn.fnamemodify(path, ":h")
   local start_col, start_row = 1, 0
-  for i, col in ipairs(model.columns) do
-    if #col.cards > 0 then
-      start_col, start_row = i, 1
-      break
+  if opts.col then
+    start_col = opts.col
+    start_row = opts.row or 1
+  else
+    for i, col in ipairs(model.columns) do
+      if #col.cards > 0 then
+        start_col, start_row = i, 1
+        break
+      end
     end
   end
   ui = {
@@ -1601,6 +1714,12 @@ end
 ---@return string|nil
 function M.current_path()
   return ui and ui.path or nil
+end
+
+---Buffer of the open board.
+---@return integer|nil
+function M.current_buffer()
+  return ui and ui.buf or nil
 end
 
 ---Internal: the open board state (for tests).

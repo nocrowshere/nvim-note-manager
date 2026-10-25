@@ -29,6 +29,7 @@ T.test("due_notes includes unscheduled, excludes complete/index/hidden/future", 
   write(dir, "Done.md", { "---", "tags: [complete]", "---", "# Done" })
   write(dir, "Hub.md", { "---", "tags: [index]", "---", "# Hub" })
   write(dir, "Old.md", { "---", "tags: [relic]", "---", "# Old" })
+  write(dir, "Todo.md", { "---", "tags: [todo]", "---", "# Todo" })
 
   local rels = {}
   for _, e in ipairs(review.due_notes(dir, { limit = 0 })) do
@@ -40,6 +41,36 @@ T.test("due_notes includes unscheduled, excludes complete/index/hidden/future", 
   T.falsy(rels["Done.md"], "complete is excluded")
   T.falsy(rels["Hub.md"], "index is excluded")
   T.falsy(rels["Old.md"], "relic (hidden) is excluded")
+  T.falsy(rels["Todo.md"], "todo notes are excluded")
+
+  cleanup(dir)
+end)
+
+T.test("todo toggles and complete clears todo", function()
+  local dir = tmpdir()
+  write(dir, "A.md", { "---", "tags: [x, complete]", "---", "# A" })
+  vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/A.md"))
+  local buf = vim.api.nvim_get_current_buf()
+
+  review.todo(buf)
+  T.eq(fm.get(buf, "tags"), "[x, todo]", "adding todo clears complete")
+  local rels = {}
+  for _, e in ipairs(review.due_notes(dir, { limit = 0 })) do
+    rels[e.rel] = true
+  end
+  T.falsy(rels["A.md"], "todo note is out of review")
+
+  review.todo(buf)
+  T.eq(fm.get(buf, "tags"), "[x]", "todo toggles off")
+  rels = {}
+  for _, e in ipairs(review.due_notes(dir, { limit = 0 })) do
+    rels[e.rel] = true
+  end
+  T.truthy(rels["A.md"], "finished note is reviewable")
+
+  review.todo(buf)
+  review.rate("complete", buf)
+  T.eq(fm.get(buf, "tags"), "[x, complete]", "complete clears todo")
 
   cleanup(dir)
 end)

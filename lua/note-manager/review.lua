@@ -39,6 +39,9 @@ function M.due_notes(root, opts)
   for _, t in ipairs(config().review_exclude_tags or {}) do
     exclude[#exclude + 1] = t:lower()
   end
+  if config().todo_tag and config().todo_tag ~= "" then
+    exclude[#exclude + 1] = config().todo_tag:lower()
+  end
   local today = M.today()
 
   local _, items = sources.get({ root = root })
@@ -83,6 +86,7 @@ local function invalidate()
   require("note-manager.complete").invalidate()
   require("note-manager.maps").invalidate()
   require("note-manager.health").invalidate()
+  require("note-manager.tasks").invalidate()
 end
 
 local function save(bufnr)
@@ -99,12 +103,59 @@ end
 function M.complete(bufnr)
   bufnr = bufnr or vim.api.nvim_get_current_buf()
   local tag = (config().review_exclude_tags or { "complete" })[1] or "complete"
-  local changed = require("note-manager.frontmatter").add_tag(bufnr, tag)
+  local frontmatter = require("note-manager.frontmatter")
+  local changed = false
+  if config().todo_tag and config().todo_tag ~= "" then
+    changed = frontmatter.remove_tag(bufnr, config().todo_tag) or changed
+  end
+  changed = frontmatter.add_tag(bufnr, tag) or changed
   if changed then
     save(bufnr)
   end
   invalidate()
   vim.notify("note_manager: marked #" .. tag)
+  return true
+end
+
+---Toggle the todo tag on a note. Adding it clears `complete`.
+---@param bufnr integer|nil
+---@return boolean
+function M.todo(bufnr)
+  bufnr = bufnr or vim.api.nvim_get_current_buf()
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  if path == "" then
+    vim.notify("note_manager: current buffer has no file", vim.log.levels.WARN)
+    return false
+  end
+  local tag = config().todo_tag or "todo"
+  local complete = (config().review_exclude_tags or { "complete" })[1] or "complete"
+  local tags = require("note-manager.tags")
+  local metadata = require("note-manager.metadata")
+  local frontmatter = require("note-manager.frontmatter")
+  local wanted = tags.normalize(tag)
+  local has_todo = false
+  for _, t in ipairs(metadata.read(path).tags or {}) do
+    if tags.normalize(t) == wanted then
+      has_todo = true
+      break
+    end
+  end
+
+  local changed = false
+  if has_todo then
+    changed = frontmatter.remove_tag(bufnr, tag)
+    vim.notify("note_manager: cleared #" .. tag)
+  else
+    if complete ~= "" then
+      changed = frontmatter.remove_tag(bufnr, complete) or changed
+    end
+    changed = frontmatter.add_tag(bufnr, tag) or changed
+    vim.notify("note_manager: marked #" .. tag)
+  end
+  if changed then
+    save(bufnr)
+  end
+  invalidate()
   return true
 end
 

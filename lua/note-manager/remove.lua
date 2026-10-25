@@ -53,6 +53,7 @@ function M.remove(opts)
   require("note-manager.complete").invalidate()
   require("note-manager.maps").invalidate()
   require("note-manager.health").invalidate()
+  require("note-manager.tasks").invalidate()
   require("note-manager.dashboard").refresh()
   require("note-manager.breadcrumb").refresh()
 

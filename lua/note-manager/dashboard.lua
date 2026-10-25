@@ -95,7 +95,7 @@ function M.render(bufnr)
       virt = recent_lines(tonumber(num) or (cfg.recent_block_limit or 20))
     elseif line:match(health_pattern) then
       if not health_virt then
-        health_virt = require("note-manager.health").lines(root)
+        health_virt = require("note-manager.tasks").lines(root, bufnr)
       end
       virt = health_virt
     end

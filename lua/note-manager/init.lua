@@ -43,6 +43,7 @@ local function after_edit(bufnr, changed)
   require("note-manager.complete").invalidate()
   require("note-manager.maps").invalidate()
   require("note-manager.health").invalidate()
+  require("note-manager.tasks").invalidate()
 end
 
 ---Print the frontmatter metadata parsed for a file (default: current buffer).
@@ -204,6 +205,16 @@ function M.register_commands()
       name = (cmd.args ~= "" and cmd.args) or nil,
     })
   end, { nargs = "?", desc = "Create a child kanban board from the card on this line" })
+
+  vim.api.nvim_create_user_command("NoteTodo", function()
+    require("note-manager").todo()
+  end, { desc = "Toggle the todo tag on the current note" })
+
+  vim.api.nvim_create_user_command("NoteTasks", function(cmd)
+    require("note-manager").tasks({
+      kind = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Open the actionable task queue" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -401,6 +412,7 @@ function M.cache_clear(opts)
   end
   require("note-manager.cache").clear(root)
   require("note-manager.complete").invalidate()
+  require("note-manager.tasks").invalidate()
   vim.notify("note_manager: vault cache cleared")
 end
 
@@ -666,6 +678,21 @@ function M.kanban_child(opts)
   return path
 end
 
+---Toggle the todo tag on the current note.
+---@param opts table|nil { bufnr? }
+---@return boolean
+function M.todo(opts)
+  ensure_setup()
+  return require("note-manager.review").todo((opts or {}).bufnr)
+end
+
+---Open the actionable task queue.
+---@param opts table|nil { root?, bufnr?, kind? }
+function M.tasks(opts)
+  ensure_setup()
+  return require("note-manager.tasks").pick(opts or {})
+end
+
 -- Register commands as soon as the module is required, so that a
 -- module-only install (e.g. a symlink of just lua/note-manager)
 -- still gets :NoteFind without plugin/ being on 'runtimepath'.
@@ -677,5 +704,6 @@ require("note-manager.history").setup()
 require("note-manager.dashboard").setup()
 require("note-manager.breadcrumb").setup()
 require("note-manager.props").setup()
+require("note-manager.tasks").setup()
 
 return M

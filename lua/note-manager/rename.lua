@@ -224,6 +224,7 @@ function M.rename(opts)
 
   vim.cmd("edit " .. vim.fn.fnameescape(new_path))
   require("note-manager.complete").invalidate()
+  require("note-manager.tasks").invalidate()
   vim.notify(("note_manager: renamed to %s (%d relinked)"):format(new_rel, changed_files))
   return true
 end

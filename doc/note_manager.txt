@@ -18,6 +18,7 @@ CONTENTS                                                  *note_manager-contents
  13. New notes ........................... |note_manager-new|
  14. Completion .......................... |note_manager-completion|
  15. Kanban .............................. |note_manager-kanban|
+ 16. Tasks ............................... |note_manager-tasks|
 
 ==============================================================================
 1. INTRODUCTION                                        *note_manager-intro*
@@ -151,14 +152,14 @@ available; alternatively put the whole repository on 'runtimepath'.
 
     Pick from notes due for spaced-repetition review (up to
     'review_picker_limit', oldest first). Every note is a candidate except
-    those tagged 'review_exclude_tags' (`complete`, `index`); a note without a
-    `due` counts as due now.
+    those tagged 'review_exclude_tags' (`complete`, `index`, `reference`,
+    `kanban`, `todo`); a note without a `due` counts as due now.
 
 :NoteRate                                                     *:NoteRate*
 
     Schedule the current note: `:NoteRate hard|medium|easy` sets its `due`,
     `interval` and `reps` frontmatter keys (1/3/7 days by default), and
-    `:NoteRate complete` adds the `#complete` tag (reject).
+    `:NoteRate complete` adds the `#complete` tag (reject) and clears `#todo`.
 
 :NoteRemove                                                   *:NoteRemove*
 
@@ -193,6 +194,18 @@ available; alternatively put the whole repository on 'runtimepath'.
 
     With the cursor on a card, create a child board (default
     `<card> Kanban.md`) next to the parent and replace the card with a link.
+
+:NoteTodo                                               *:NoteTodo*
+
+    Toggle the `#todo` tag on the current note. Notes tagged `#todo` are still
+    being worked on and stay out of review. Adding `#todo` clears `#complete`;
+    `:NoteRate complete` clears `#todo`.
+
+:NoteTasks                                             *:NoteTasks*
+
+    Open the actionable task queue. With a category argument, jump straight to
+    that category, e.g. `:NoteTasks todo`, `:NoteTasks kanban`,
+    `:NoteTasks broken`.
 
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
@@ -262,7 +275,8 @@ Use telescope's own keys for multi-select, etc.
       stale_days = 90,
       review = true,                         -- spaced-repetition review queue
       review_picker_limit = 10,
-      review_exclude_tags = { "complete", "index", "reference", "kanban" },
+      review_exclude_tags = { "complete", "index", "reference", "kanban", "todo" },
+      todo_tag = "todo",
       review_intervals = { hard = 1, medium = 3, easy = 7 },
       hide_review_props = true,
       atomic_tag = "atomic",
@@ -397,9 +411,11 @@ the opening `---`), or at the bottom when there's no frontmatter; see
 |:NoteMaps|. Disable with 'breadcrumbs'. A note tagged 'index_exclude_tag'
 (default `no-index`) is never treated as an index and is never suggested as an
 auto-hub. A fenced `note-manager-health` block renders a
-vault-health summary (orphans, broken links, stale/unplaced notes, split
-candidates, unextracted references) plus auto-hub candidates (notes worth
-tagging `#index`; image embeds don't count).
+combined task and vault-health summary: reviews due, `#todo` notes, open cards
+on the current/linked kanban board(s), inline tasks, unextracted references,
+split/hub candidates, then orphans, broken links, stale/unplaced/untagged notes
+and auto-hub candidates (notes worth tagging `#index`; image embeds don't
+count). See |note_manager-tasks| and |:NoteTasks|.
 
 The review keys (`due`, `interval`, `reps`) are concealed in the frontmatter;
 disable with 'hide_review_props'. See |:NoteReview|.
@@ -547,5 +563,50 @@ For example, a buffer-local markdown mapping: >
     vim.keymap.set("n", "<leader>ok", ":NoteKanban<CR>",
       { desc = "Open kanban board.", buffer = 0 })
 <
+
+==============================================================================
+16. TASKS                                             *note_manager-tasks*
+
+`#todo` is a note-level "still being worked on" status. It is excluded from
+review; remove the tag when the note is finished and it becomes reviewable
+again. |:NoteTodo| toggles it. Adding `#todo` clears `#complete`;
+|:NoteRate| `complete` clears `#todo`.
+
+|:NoteTasks| opens the actionable queue. It shows a category menu with counts,
+or takes a category directly: >
+
+    :NoteTasks
+    :NoteTasks todo
+    :NoteTasks kanban
+    :NoteTasks broken
+<
+Categories:
+
+    Reviews due
+    Todo notes
+    Kanban open cards
+    Inline tasks
+    Unextracted refs
+    Split candidates
+    Hub candidates
+    Broken links
+    Orphans
+    Unplaced
+    Untagged
+    No outbound
+    Stale
+
+Inline tasks are unchecked `- [ ]` (also `*` and `+`) in ordinary notes;
+fenced code and kanban board files are skipped.
+
+Kanban cards are never aggregated across the whole vault. The queue uses the
+current board if you are on one, otherwise the board linked from the current
+note. If several boards are linked, it offers only those linked boards. A card
+entry opens the board at that card.
+
+The `note-manager-health` block is the at-a-glance version. Its top section
+counts reviews due, todo notes, open cards on the contextual board(s), inline
+tasks, unextracted refs, splits and hub candidates; its lower section keeps the
+vault-health counts.
 
 vim:tw=78:ts=8:ft=help:norl:

@@ -114,9 +114,13 @@ T.test("renders a note-manager-health block", function()
   end
   T.truthy(virt, "health virtual lines rendered")
   local text = ""
-  for _, chunk in ipairs(virt[1]) do
-    text = text .. chunk[1]
+  for _, line in ipairs(virt) do
+    for _, chunk in ipairs(line) do
+      text = text .. chunk[1]
+    end
+    text = text .. "\n"
   end
+  T.truthy(text:find("Things to do", 1, true), "shows the task header")
   T.truthy(text:find("Vault health", 1, true), "shows the health header")
 
   cleanup(dir)

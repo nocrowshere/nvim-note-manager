@@ -29,6 +29,8 @@ An Obsidian replacement for Neovim, built one feature at a time.
   live recent list in a note.
 - Breadcrumbs of the `#index` notes a note belongs to, plus a vault-health
   dashboard block.
+- `#todo` notes and a consolidated `:NoteTasks` queue for reviews, inline
+  checkboxes, open kanban cards, references, and vault maintenance.
 - Kanban boards as plain Markdown, with a floating column grid for moving,
   adding, editing and completing cards.
 - Cache vault data (aliases, tags, links) in the vault, git-invalidated.
@@ -436,29 +438,36 @@ index show nothing. A note tagged `no-index` (config `index_exclude_tag`) is
 never treated as an index and is never suggested as an auto-hub, even if it
 also has `#index`.
 
-A dashboard note can embed a live **vault-health** block (same virtual-line
-treatment as the recent list):
+A dashboard note can embed a live **tasks and vault-health** block (same
+virtual-line treatment as the recent list):
 
 ````
 ```note-manager-health
 ```
 ````
 
-It reports orphans, notes with no outbound links, broken link targets, untagged
-and stale notes, and **auto-hub candidates** — notes that link to many other
-notes (image embeds don't count) and would make good `#index` hubs.
+The top section counts things to do: reviews due, `#todo` notes, open cards on
+the current or linked kanban board(s), inline `- [ ]` tasks, unextracted
+references, split candidates and hub candidates. The lower section reports
+orphans, notes with no outbound links, broken link targets, untagged and stale
+notes, plus **auto-hub candidates** — notes that link to many other notes (image
+embeds don't count) and would make good `#index` hubs. `:NoteTasks` turns the
+counts into pickers.
 
 ## Review (spaced repetition)
 
 Every note is a review candidate (any note is "fleeting"), except those tagged
-`#complete` or `#index` (config `review_exclude_tags`). A note with no `due`
-counts as due now.
+`#complete`, `#index`, `#reference`, `#kanban`, or `#todo` (config
+`review_exclude_tags`). A note with no `due` counts as due now.
 
 - `:NoteReview` opens a picker of up to 10 due notes (oldest first).
 - `:NoteRate hard|medium|easy` schedules the current note: sets `due`
   (`today + interval`), `interval`, `reps` in the frontmatter (1 / 3 / 7 days by
   default).
-- `:NoteRate complete` adds the `#complete` tag (reject; leaves the queue).
+- `:NoteRate complete` adds the `#complete` tag (reject; leaves the queue) and
+  clears `#todo`.
+- `:NoteTodo` toggles `#todo`: a note still being worked on stays out of review
+  until you remove the tag. Adding `#todo` also clears `#complete`.
 
 The scheduling keys (`due`, `interval`, `reps`) are concealed in the editor
 (config `hide_review_props`), so the frontmatter stays tidy.
@@ -570,6 +579,41 @@ Every board action saves immediately. Boards are excluded from review
 (`review_exclude_tags` includes `kanban`). For work categories, keep state
 columns and tag cards `#bug` / `#polish`, or use category columns — both work.
 
+## Tasks & reminders
+
+`#todo` is a note-level “still being worked on” status. It removes the note from
+review and puts it in the task queue; remove the tag when the note is finished.
+`:NoteTodo` toggles it. `:NoteRate complete` clears it and adds `#complete`.
+
+`:NoteTasks` opens the actionable queue. It has a category menu with counts, and
+accepts a category argument to jump straight there:
+
+```vim
+:NoteTasks
+:NoteTasks todo
+:NoteTasks kanban
+:NoteTasks broken
+```
+
+Categories:
+
+- Reviews due (`:NoteReview`)
+- Todo notes
+- Kanban open cards — **only the current board, or the board linked from the
+  current note**. It never aggregates every board. If a note links several
+  boards, you choose among those linked boards.
+- Inline `- [ ]` tasks in ordinary notes (code fences and kanban board files are
+  skipped)
+- Unextracted references
+- Split candidates
+- Hub candidates
+- Broken links
+- Orphans, unplaced, untagged, no-outbound, stale
+
+The `note-manager-health` block shows the same counts (see
+[Breadcrumbs & vault health](#breadcrumbs--vault-health)); selecting an item in
+`:NoteTasks` opens the note, the task line, or the kanban board at the card.
+
 ## Configuration
 
 ```lua
@@ -623,7 +667,8 @@ require("note-manager").setup({
   stale_days = 90,                         -- "stale" = untouched this many days
   review = true,                           -- spaced-repetition review queue
   review_picker_limit = 10,                -- notes shown in :NoteReview
-  review_exclude_tags = { "complete", "index", "reference", "kanban" },
+  review_exclude_tags = { "complete", "index", "reference", "kanban", "todo" },
+  todo_tag = "todo",                       -- in-progress notes stay out of review
   review_intervals = { hard = 1, medium = 3, easy = 7 },  -- days
   hide_review_props = true,                -- conceal due/interval/reps
   atomic_tag = "atomic",                   -- tag added by :NoteAtomic
@@ -667,6 +712,11 @@ require("note-manager").setup({
 - `require("note-manager").kanban_child(opts)` — create a child board
   from the cursor card (or the current card in the open board); `opts.name`
   overrides the default `<card> Kanban`.
+- `require("note-manager").todo(opts)` — toggle the todo tag on a
+  note.
+- `require("note-manager").tasks(opts)` — open the task queue;
+  `opts.kind` selects a category directly (e.g. `"todo"`, `"kanban"`,
+  `"broken"`).
 - `require("note-manager").debug_metadata(path)` — show parsed
   frontmatter aliases/tags.
 

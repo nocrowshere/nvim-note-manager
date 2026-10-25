@@ -56,6 +56,7 @@ function M.metrics(root)
 
   -- Incoming links and broken targets.
   local incoming, broken = {}, 0
+  local broken_list = {}
   for _, rel in ipairs(rels) do
     local dir = rel:match("^(.*)/[^/]*$") or ""
     for _, link in ipairs(links[rel] or {}) do
@@ -66,46 +67,62 @@ function M.metrics(root)
           incoming[target] = (incoming[target] or 0) + 1
         else
           broken = broken + 1
+          broken_list[#broken_list + 1] = {
+            rel = rel,
+            path = root .. "/" .. rel,
+            lnum = link.lm or 1,
+            target = link.f,
+          }
         end
       end
     end
   end
 
   local orphans, no_out, untagged, stale, unplaced, split, unextracted = 0, 0, 0, 0, 0, 0, 0
+  local orphan_list, no_out_list, untagged_list = {}, {}, {}
+  local unplaced_list, split_list, unextracted_list, stale_list = {}, {}, {}, {}
   local auto = {}
   local cutoff = os.time() - (config().stale_days or 90) * 86400
   local split_min = config().split_min_bytes or 4000
   local marker = (config().reference_marker or "reference/unextracted"):lower()
 
   for _, rel in ipairs(rels) do
+    local path = root .. "/" .. rel
     if (incoming[rel] or 0) == 0 then
       orphans = orphans + 1
+      orphan_list[#orphan_list + 1] = { rel = rel, path = path }
     end
     local out = #(links[rel] or {})
     if out == 0 then
       no_out = no_out + 1
+      no_out_list[#no_out_list + 1] = { rel = rel, path = path }
     end
     if #(tags[rel] or {}) == 0 then
       untagged = untagged + 1
+      untagged_list[#untagged_list + 1] = { rel = rel, path = path }
     end
     if #maps.parents(root, rel) == 0 then
       unplaced = unplaced + 1
+      unplaced_list[#unplaced_list + 1] = { rel = rel, path = path }
     end
 
-    local size = vim.fn.getfsize(root .. "/" .. rel)
+    local size = vim.fn.getfsize(path)
     if size and size >= split_min then
       split = split + 1
+      split_list[#split_list + 1] = { rel = rel, path = path, size = size }
     end
     for _, t in ipairs(tags[rel] or {}) do
       if marker ~= "" and t:lower():sub(1, #marker) == marker then
         unextracted = unextracted + 1
+        unextracted_list[#unextracted_list + 1] = { rel = rel, path = path }
         break
       end
     end
 
-    local mtime = vim.fn.getftime(root .. "/" .. rel)
+    local mtime = vim.fn.getftime(path)
     if mtime and mtime > 0 and mtime < cutoff then
       stale = stale + 1
+      stale_list[#stale_list + 1] = { rel = rel, path = path, mtime = mtime }
     end
 
     if
@@ -123,6 +140,26 @@ function M.metrics(root)
     end
     return a.rel < b.rel
   end)
+  local function by_rel(a, b)
+    return a.rel < b.rel
+  end
+  for _, list in ipairs({
+    orphan_list,
+    no_out_list,
+    untagged_list,
+    unplaced_list,
+    split_list,
+    unextracted_list,
+    stale_list,
+  }) do
+    table.sort(list, by_rel)
+  end
+  table.sort(broken_list, function(a, b)
+    if a.rel ~= b.rel then
+      return a.rel < b.rel
+    end
+    return a.lnum < b.lnum
+  end)
 
   local result = {
     time = vim.uv.now(),
@@ -136,6 +173,14 @@ function M.metrics(root)
     split = split,
     unextracted = unextracted,
     auto_hub = auto,
+    orphan_list = orphan_list,
+    no_out_list = no_out_list,
+    untagged_list = untagged_list,
+    unplaced_list = unplaced_list,
+    split_list = split_list,
+    unextracted_list = unextracted_list,
+    stale_list = stale_list,
+    broken_list = broken_list,
   }
   cache[root] = result
   return result
