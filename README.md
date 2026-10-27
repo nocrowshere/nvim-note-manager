@@ -16,6 +16,8 @@ An Obsidian replacement for Neovim, built one feature at a time.
 - Follow Obsidian-style `[[wikilinks]]` with `:NoteOpenLink` (and render them
   as their display text).
 - Render image embeds (`![[img.png]]`, `![alt](img.png)`) inline with image.nvim.
+- Link Excalidraw drawings, with inline auto-render and one command to open the
+  editable source.
 - Paste a clipboard image as a new attachment with `:NotePasteImage`.
 - Find backlinks and unlinked mentions with `:NoteBacklinks`.
 - Rename a note and relink every `[[wikilink]]` to it with `:NoteRename`.
@@ -400,6 +402,98 @@ It reads the clipboard with `wl-paste` (Wayland), `xclip` (X11) or `pngpaste`
 `paste_image_dir` stores them in a vault folder instead, and
 `paste_image_command` overrides the reader.
 
+## Drawings (Excalidraw SVG)
+
+The recommended setup is a single SVG file that is both the editable source
+and the rendered image. Both `.excalidraw.svg` (the editor's native name) and
+plain `.svg` are recognized. It uses the AUR package
+[`excalidraw-svg-editor`](https://aur.archlinux.org/packages/excalidraw-svg-editor):
+
+```sh
+yay -S excalidraw-svg-editor
+# or paru -S excalidraw-svg-editor
+```
+
+```lua
+require("note-manager").setup({
+  drawing_svg_exts = { "excalidraw.svg", "svg" },
+  drawing_svg_opener = { "excalidraw-svg-editor", "$source", "--rtsave" },
+})
+```
+
+Write:
+
+```markdown
+![[pravo-horo.svg]]   -- inline render (image.nvim + ImageMagick)
+[[pravo-horo.svg]]    -- plain link
+```
+
+`:NoteDrawingOpen` / `<leader>ow` runs:
+
+```sh
+excalidraw-svg-editor Drawings/pravo-horo.svg --rtsave
+```
+
+- Bare names create `Drawings/<name>`; path links use that path.
+- `.excalidraw.svg` and `.svg` links use the same editor path.
+- The app opens directly on the file; `--rtsave` writes changes in real time.
+- No npm, no file dialog, no separate PNG/render step.
+- The SVG embeds the Excalidraw scene, so it round-trips.
+- SVG rendering needs image.nvim's ImageMagick backend.
+
+### Cursor-only previews
+
+Append `#cursor` to any image embed to render it only while the cursor is on
+that line. Unmarked embeds keep the normal always-rendered behaviour:
+
+```markdown
+![[pravo-horo.svg]]          -- normal
+![[pravo-horo.svg#cursor]]   -- render only on this line
+```
+
+This needs the image.nvim hook after image.nvim's own setup:
+
+```lua
+config = function(_, opts)
+  require("image").setup(opts)
+  require("note-manager.image_cursor").setup()
+end,
+```
+
+The preview is rendered inline by image.nvim; `#cursor` works for PNG/JPEG
+images too, not only SVG drawings.
+
+Alternative: separate `.excalidraw` source + `.png` render. That uses
+`@excalidraw/cli` for rendering and `excalidraw-edit` or the desktop app for
+editing:
+
+```lua
+require("note-manager").setup({
+  drawing_opener = { "excalidraw-edit", "$source" },
+  drawing_render_command = { "excalidraw", "render", "$source", "--out", "$render" },
+})
+```
+
+```sh
+npm install -g @excalidraw/cli excalidraw-edit
+```
+
+**Excalidraw has no pages.** One `.excalidraw`/`.excalidraw.svg`/`.svg` is one
+infinite canvas. Frames are sections, not page selections. Use separate files
+for pages:
+
+```markdown
+![[attack-1.svg]]
+![[attack-2.svg]]
+```
+
+For example, in markdown buffers:
+
+```lua
+vim.keymap.set("n", "<leader>ow", ":NoteDrawingOpen<CR>",
+  { desc = "Open drawing source.", buffer = 0 })
+```
+
 ## Recent notes
 
 note_manager keeps a **frecency** score per note: every **view** and every
@@ -648,6 +742,15 @@ require("note-manager").setup({
   paste_image_extension = "png",           -- extension for pasted clipboard images
   paste_image_dir = nil,                   -- vault folder for pasted images (nil = beside the note)
   paste_image_command = nil,               -- override the clipboard reader, e.g. { "wl-paste", "--type", "image/png" }
+  drawing_dir = "Drawings",                -- drawing sources/renders, per drawing
+  drawing_source_exts = { "excalidraw" },  -- editable source extensions
+  drawing_render_ext = "png",              -- rendered image extension
+  drawing_opener = nil,                    -- command/function; default excalidraw-edit or vim.ui.open
+  drawing_render_command = nil,            -- command/function; default `excalidraw render`
+  drawing_auto_render = true,              -- render stale sources when the image is used
+  drawing_render_on_focus = true,          -- reload after returning from the editor
+  drawing_svg_exts = { "excalidraw.svg", "svg" }, -- single-file drawings
+  drawing_svg_opener = nil,                -- default excalidraw-svg-editor ... --rtsave
   link_completion = true,                  -- complete names/aliases/headings in [[...]]
   history = true,                          -- frecency history of viewed/edited notes
   history_halflife_days = 7,               -- score half-life
@@ -717,6 +820,10 @@ require("note-manager").setup({
 - `require("note-manager").tasks(opts)` — open the task queue;
   `opts.kind` selects a category directly (e.g. `"todo"`, `"kanban"`,
   `"broken"`).
+- `require("note-manager").drawing_open(opts)` — open/create the
+  drawing source under the cursor or `opts.name`.
+- `require("note-manager").drawing_render(opts)` — force-render the
+  drawing under the cursor.
 - `require("note-manager").debug_metadata(path)` — show parsed
   frontmatter aliases/tags.
 

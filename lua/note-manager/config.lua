@@ -60,6 +60,17 @@ M.defaults = {
   paste_image_dir = nil,
   -- Override the clipboard reader ({ argv }) used by :NotePasteImage.
   paste_image_command = nil,
+  -- Drawings: a rendered image plus an editable source next to it.
+  drawing_dir = "Drawings",
+  drawing_source_exts = { "excalidraw" },
+  drawing_render_ext = "png",
+  drawing_opener = nil,                  -- command/function; default excalidraw-edit or vim.ui.open
+  drawing_render_command = nil,          -- command/function; default `excalidraw render`
+  drawing_auto_render = true,            -- render stale sources when the image is used
+  drawing_render_on_focus = true,        -- render/reload the last opened drawing on FocusGained
+  -- Single-file Excalidraw SVG drawings (source and render are the same file).
+  drawing_svg_exts = { "excalidraw.svg", "svg" },
+  drawing_svg_opener = nil,              -- default excalidraw-svg-editor <file> --rtsave
   -- Complete note names/aliases/headings inside [[...]] (built-in + nvim-cmp).
   link_completion = true,
   -- Complete frontmatter tags from the vault (built-in + nvim-cmp).
@@ -144,6 +155,12 @@ function M.setup(opts)
   end
   if opts.image_extensions then
     merged.image_extensions = vim.deepcopy(opts.image_extensions)
+  end
+  if opts.drawing_source_exts then
+    merged.drawing_source_exts = vim.deepcopy(opts.drawing_source_exts)
+  end
+  if opts.drawing_svg_exts then
+    merged.drawing_svg_exts = vim.deepcopy(opts.drawing_svg_exts)
   end
   options = merged
   return options

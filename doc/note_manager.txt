@@ -19,6 +19,7 @@ CONTENTS                                                  *note_manager-contents
  14. Completion .......................... |note_manager-completion|
  15. Kanban .............................. |note_manager-kanban|
  16. Tasks ............................... |note_manager-tasks|
+ 17. Drawings ............................ |note_manager-drawings|
 
 ==============================================================================
 1. INTRODUCTION                                        *note_manager-intro*
@@ -207,6 +208,16 @@ available; alternatively put the whole repository on 'runtimepath'.
     that category, e.g. `:NoteTasks todo`, `:NoteTasks kanban`,
     `:NoteTasks broken`.
 
+:NoteDrawingOpen                                   *:NoteDrawingOpen*
+
+    Open or create the editable drawing source under the cursor. For
+    `[[draw.png]]` or `![[draw.png]]`, a bare name creates
+    `Drawings/draw/draw.excalidraw`; a path link uses the sibling source.
+
+:NoteDrawingRender                               *:NoteDrawingRender*
+
+    Force a fresh render of the drawing under the cursor.
+
 ==============================================================================
 4. KEYMAPS                                          *note_manager-keymaps*
 
@@ -256,6 +267,15 @@ Use telescope's own keys for multi-select, etc.
       paste_image_extension = "png",
       paste_image_dir = nil,
       paste_image_command = nil,
+      drawing_dir = "Drawings",
+      drawing_source_exts = { "excalidraw" },
+      drawing_render_ext = "png",
+      drawing_opener = nil,
+      drawing_render_command = nil,
+      drawing_auto_render = true,
+      drawing_render_on_focus = true,
+      drawing_svg_exts = { "excalidraw.svg", "svg" },
+      drawing_svg_opener = nil,
       link_completion = true,
       history = true,                        -- frecency history
       history_halflife_days = 7,
@@ -608,5 +628,73 @@ The `note-manager-health` block is the at-a-glance version. Its top section
 counts reviews due, todo notes, open cards on the contextual board(s), inline
 tasks, unextracted refs, splits and hub candidates; its lower section keeps the
 vault-health counts.
+
+==============================================================================
+17. DRAWINGS                                       *note_manager-drawings*
+
+The recommended setup is a single SVG file that is both the editable source
+and the rendered image. Both `.excalidraw.svg` (the editor's native name) and
+plain `.svg` are recognized, using the AUR package `excalidraw-svg-editor`: >
+
+    yay -S excalidraw-svg-editor
+
+    require("note-manager").setup({
+      drawing_svg_exts = { "excalidraw.svg", "svg" },
+      drawing_svg_opener = { "excalidraw-svg-editor", "$source", "--rtsave" },
+    })
+<
+Link it as: >
+
+    ![[pravo-horo.svg]]   auto-render inline (image.nvim + ImageMagick)
+    [[pravo-horo.svg]]    plain link
+<
+|:NoteDrawingOpen| (or a buffer-local `<leader>ow`) runs: >
+
+    excalidraw-svg-editor Drawings/pravo-horo.svg --rtsave
+<
+A bare name creates `Drawings/<name>`; a path link uses that path.
+`.excalidraw.svg` and `.svg` links use the same editor path. The app opens
+directly on the file and `--rtsave` writes changes in real time. No npm, no
+file dialog, and no separate PNG/render step. The SVG embeds the Excalidraw
+scene. SVG display needs image.nvim's ImageMagick backend.
+
+Append `#cursor` to any image embed to render it only while the cursor is on
+that line. Unmarked embeds keep the normal always-rendered behaviour: >
+
+    ![[pravo-horo.svg]]          normal
+    ![[pravo-horo.svg#cursor]]   render only on this line
+<
+This needs the image.nvim hook after image.nvim's own setup: >
+
+    config = function(_, opts)
+      require("image").setup(opts)
+      require("note-manager.image_cursor").setup()
+    end,
+<
+The preview is rendered inline by image.nvim; `#cursor` works for PNG/JPEG
+images too, not only SVG drawings.
+
+Alternative: separate `.excalidraw` source + `.png` render, using
+`@excalidraw/cli` for rendering and `excalidraw-edit` or the desktop helper for
+editing: >
+
+    require("note-manager").setup({
+      drawing_opener = { "excalidraw-edit", "$source" },
+      drawing_render_command = { "excalidraw", "render", "$source", "--out", "$render" },
+    })
+
+    npm install -g @excalidraw/cli excalidraw-edit
+<
+Excalidraw has no page model: one file is one infinite canvas. Frames are
+sections, not page selections. For pages, use separate files:
+
+    ![[attack-1.svg]]
+    ![[attack-2.svg]]
+
+For example, a buffer-local markdown mapping: >
+
+    vim.keymap.set("n", "<leader>ow", ":NoteDrawingOpen<CR>",
+      { desc = "Open drawing source.", buffer = 0 })
+<
 
 vim:tw=78:ts=8:ft=help:norl:

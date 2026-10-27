@@ -59,6 +59,17 @@ end
 ---@param rel string
 ---@return string|nil
 function M.find(document_path, rel)
+  -- A rendered drawing may be stale; refresh it before falling through to the
+  -- normal image lookup. This is what makes `![[draw.png]]` auto-render.
+  local ok, drawing = pcall(
+    require("note-manager.drawings").ensure_render,
+    document_path,
+    rel
+  )
+  if ok and drawing then
+    return drawing
+  end
+
   local doc_dir = vim.fn.fnamemodify(document_path, ":h")
 
   local direct = vim.fn.fnamemodify(doc_dir .. "/" .. rel, ":p")
@@ -119,6 +130,11 @@ function M.resolve(document_path, image_path, fallback)
   end
 
   local url = strip_size(image_path)
+
+  -- `#cursor` is handled by the separate cursor-only integration.
+  if url:match("#cursor$") then
+    return nil
+  end
 
   if url:sub(1, 5) == "data:" then
     return write_data_uri(url)

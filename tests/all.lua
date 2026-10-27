@@ -33,6 +33,8 @@ dofile(testdir .. "/test_remove.lua")
 dofile(testdir .. "/test_atomic.lua")
 dofile(testdir .. "/test_kanban.lua")
 dofile(testdir .. "/test_tasks.lua")
+dofile(testdir .. "/test_drawings.lua")
+dofile(testdir .. "/test_image_cursor.lua")
 dofile(testdir .. "/test_telescope.lua")
 
 local ok = _G.NMTEST.run()

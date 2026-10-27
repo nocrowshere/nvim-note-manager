@@ -215,6 +215,18 @@ function M.register_commands()
       kind = (cmd.args ~= "" and cmd.args) or nil,
     })
   end, { nargs = "?", desc = "Open the actionable task queue" })
+
+  vim.api.nvim_create_user_command("NoteDrawingOpen", function(cmd)
+    require("note-manager").drawing_open({
+      name = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Open or create the drawing source under the cursor" })
+
+  vim.api.nvim_create_user_command("NoteDrawingRender", function(cmd)
+    require("note-manager").drawing_render({
+      name = (cmd.args ~= "" and cmd.args) or nil,
+    })
+  end, { nargs = "?", desc = "Render the drawing under the cursor" })
 end
 
 ---Fuzzy-find markdown files. Pass `opts.root` to search a specific directory
@@ -693,6 +705,22 @@ function M.tasks(opts)
   return require("note-manager.tasks").pick(opts or {})
 end
 
+---Open or create the drawing source under the cursor.
+---@param opts table|nil { name?, bufnr? }
+---@return string|nil source
+function M.drawing_open(opts)
+  ensure_setup()
+  return require("note-manager.drawings").open(opts or {})
+end
+
+---Force-render the drawing under the cursor.
+---@param opts table|nil { name?, bufnr? }
+---@return string|nil render
+function M.drawing_render(opts)
+  ensure_setup()
+  return require("note-manager.drawings").render(opts or {})
+end
+
 -- Register commands as soon as the module is required, so that a
 -- module-only install (e.g. a symlink of just lua/note-manager)
 -- still gets :NoteFind without plugin/ being on 'runtimepath'.
@@ -705,5 +733,6 @@ require("note-manager.dashboard").setup()
 require("note-manager.breadcrumb").setup()
 require("note-manager.props").setup()
 require("note-manager.tasks").setup()
+require("note-manager.drawings").setup()
 
 return M
