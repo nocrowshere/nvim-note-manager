@@ -1,6 +1,7 @@
 local T = _G.NMTEST
 local image_cursor = require("note-manager.image_cursor")
 local images = require("note-manager.images")
+local config = require("note-manager.config")
 
 local function tmpdir()
   local dir = vim.fn.tempname()
@@ -20,6 +21,10 @@ local function cleanup(dir)
   end
   vim.fn.delete(dir, "rf")
 end
+
+T.test("waits before rendering cursor-marked images", function()
+  T.eq(config.get().image_cursor_delay, 250)
+end)
 
 T.test("finds only cursor-marked image embeds", function()
   local buf = vim.api.nvim_create_buf(false, true)

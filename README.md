@@ -461,7 +461,14 @@ end,
 ```
 
 The preview is rendered inline by image.nvim; `#cursor` works for PNG/JPEG
-images too, not only SVG drawings.
+images too, not only SVG drawings. It waits for the cursor to rest for
+`image_cursor_delay` milliseconds (default 250) before rendering:
+
+```lua
+require("note-manager").setup({
+  image_cursor_delay = 250,
+})
+```
 
 Alternative: separate `.excalidraw` source + `.png` render. That uses
 `@excalidraw/cli` for rendering and `excalidraw-edit` or the desktop app for
@@ -751,6 +758,7 @@ require("note-manager").setup({
   drawing_render_on_focus = true,          -- reload after returning from the editor
   drawing_svg_exts = { "excalidraw.svg", "svg" }, -- single-file drawings
   drawing_svg_opener = nil,                -- default excalidraw-svg-editor ... --rtsave
+  image_cursor_delay = 250,                -- ms before rendering #cursor embeds
   link_completion = true,                  -- complete names/aliases/headings in [[...]]
   history = true,                          -- frecency history of viewed/edited notes
   history_halflife_days = 7,               -- score half-life

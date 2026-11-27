@@ -276,6 +276,7 @@ Use telescope's own keys for multi-select, etc.
       drawing_render_on_focus = true,
       drawing_svg_exts = { "excalidraw.svg", "svg" },
       drawing_svg_opener = nil,
+      image_cursor_delay = 250,
       link_completion = true,
       history = true,                        -- frecency history
       history_halflife_days = 7,
@@ -672,8 +673,13 @@ This needs the image.nvim hook after image.nvim's own setup: >
     end,
 <
 The preview is rendered inline by image.nvim; `#cursor` works for PNG/JPEG
-images too, not only SVG drawings.
+images too, not only SVG drawings. It waits for the cursor to rest for
+'image_cursor_delay' milliseconds (default 250) before rendering: >
 
+    require("note-manager").setup({
+      image_cursor_delay = 250,
+    })
+<
 Alternative: separate `.excalidraw` source + `.png` render, using
 `@excalidraw/cli` for rendering and `excalidraw-edit` or the desktop helper for
 editing: >

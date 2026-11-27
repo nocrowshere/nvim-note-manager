@@ -71,6 +71,7 @@ M.defaults = {
   -- Single-file Excalidraw SVG drawings (source and render are the same file).
   drawing_svg_exts = { "excalidraw.svg", "svg" },
   drawing_svg_opener = nil,              -- default excalidraw-svg-editor <file> --rtsave
+  image_cursor_delay = 250,              -- ms before rendering #cursor embeds
   -- Complete note names/aliases/headings inside [[...]] (built-in + nvim-cmp).
   link_completion = true,
   -- Complete frontmatter tags from the vault (built-in + nvim-cmp).

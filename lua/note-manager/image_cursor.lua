@@ -8,6 +8,16 @@ local M = {}
 
 local setup_done = false
 local clear_augroup
+local armed = false
+local armed_row
+local armed_buffer
+local armed_window
+local generation = 0
+local triggering = false
+
+local function config()
+  return require("note-manager.config").get()
+end
 
 local function links()
   return require("note-manager.links")
@@ -24,7 +34,7 @@ local function marked(link)
     and images().is_image(link.file)
 end
 
-local function query_buffer_images(buffer)
+local function collect_marked(buffer)
   local out = {}
   local lines = vim.api.nvim_buf_get_lines(buffer, 0, -1, false)
   for row, line in ipairs(lines) do
@@ -46,15 +56,29 @@ local function query_buffer_images(buffer)
   return out
 end
 
-local function resolve_image_path(document_path, image_path, fallback)
+local function query_buffer_images(buffer)
+  if not armed then
+    return {}
+  end
+  return collect_marked(buffer)
+end
+
+local function resolve_marked(document_path, image_path, fallback)
   local target = image_path:gsub("#cursor$", "")
   return images().resolve(document_path, target, fallback)
+end
+
+local function resolve_image_path(document_path, image_path, fallback)
+  if not armed then
+    return nil
+  end
+  return resolve_marked(document_path, image_path, fallback)
 end
 
 ---@param buffer integer|nil
 ---@return table[]
 function M.matches(buffer)
-  return query_buffer_images(buffer or vim.api.nvim_get_current_buf())
+  return collect_marked(buffer or vim.api.nvim_get_current_buf())
 end
 
 ---@param document_path string
@@ -62,7 +86,7 @@ end
 ---@param fallback fun(document: string, image: string): string|nil
 ---@return string|nil
 function M.resolve(document_path, image_path, fallback)
-  return resolve_image_path(document_path, image_path, fallback)
+  return resolve_marked(document_path, image_path, fallback)
 end
 
 local function clear_off_cursor()
@@ -86,6 +110,80 @@ local function clear_off_cursor()
       img:clear()
     end
   end
+end
+
+local function cursor_on_marker()
+  local win = vim.api.nvim_get_current_win()
+  if not vim.api.nvim_win_is_valid(win) then
+    return false
+  end
+  local buffer = vim.api.nvim_win_get_buf(win)
+  local filetype = vim.bo[buffer].filetype
+  if filetype ~= "markdown" and filetype ~= "vimwiki" then
+    return false
+  end
+  local row = vim.api.nvim_win_get_cursor(win)[1] - 1
+  local line = vim.api.nvim_buf_get_lines(buffer, row, row + 1, false)[1] or ""
+  for _, link in ipairs(links().links_in_line(line)) do
+    if marked(link) then
+      return true, buffer, row, win
+    end
+  end
+  return false, buffer, row, win
+end
+
+local function disarm()
+  armed = false
+  armed_row = nil
+  armed_buffer = nil
+  armed_window = nil
+  generation = generation + 1
+end
+
+local function schedule_check()
+  local on_marker, buffer, row, win = cursor_on_marker()
+  if not on_marker then
+    disarm()
+    return
+  end
+  if armed and armed_row == row and armed_buffer == buffer and armed_window == win then
+    return
+  end
+
+  disarm()
+  local current_generation = generation
+  local delay = tonumber(config().image_cursor_delay) or 250
+  if delay < 0 then
+    delay = 0
+  end
+
+  vim.defer_fn(function()
+    if current_generation ~= generation then
+      return
+    end
+    if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_get_current_win() ~= win then
+      return
+    end
+    if not vim.api.nvim_buf_is_valid(buffer) or vim.api.nvim_win_get_buf(win) ~= buffer then
+      return
+    end
+    if vim.api.nvim_win_get_cursor(win)[1] - 1 ~= row then
+      return
+    end
+    local still_marked = cursor_on_marker()
+    if not still_marked then
+      disarm()
+      return
+    end
+
+    armed = true
+    armed_row = row
+    armed_buffer = buffer
+    armed_window = win
+    triggering = true
+    pcall(vim.api.nvim_exec_autocmds, "CursorMoved", { buffer = buffer })
+    triggering = false
+  end, delay)
 end
 
 ---Set up the cursor-only image integration. Call after image.nvim's setup().
@@ -114,6 +212,7 @@ function M.setup()
   }
   local integration = document.create_document_integration({
     name = "note_manager_cursor",
+    disable_cache = true,
     default_options = options,
     query_buffer_images = query_buffer_images,
   })
@@ -123,8 +222,16 @@ function M.setup()
   })
 
   clear_augroup = vim.api.nvim_create_augroup("NoteManagerImageCursor", { clear = true })
+  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufEnter", "WinEnter", "TabEnter" }, {
+    group = clear_augroup,
+    callback = function()
+      if not triggering then
+        schedule_check()
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd(
-    { "CursorMoved", "CursorMovedI", "WinScrolled", "BufEnter", "WinEnter" },
+    { "CursorMoved", "CursorMovedI", "WinScrolled", "BufEnter", "WinEnter", "TabEnter" },
     {
       group = clear_augroup,
       callback = function()
@@ -132,6 +239,7 @@ function M.setup()
       end,
     }
   )
+  vim.schedule(schedule_check)
 
   setup_done = true
   return true
